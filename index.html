@@ -87,7 +87,7 @@ p{margin:0 0 10px}
 .topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .topbar h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
 
-input[type=text],input[type=date],input[type=search],textarea,select{
+input[type=text],input[type=number],input[type=date],input[type=search],textarea,select{
   width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;outline:none}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 textarea{resize:vertical;min-height:90px}
@@ -102,7 +102,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .dot.know{background:var(--know)} .dot.repeat{background:var(--repeat)} .dot.no{background:var(--no)} .dot.new{background:var(--new)}
 
 .tile{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
-.tile .emoji{width:48px;height:48px;border-radius:16px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.tile .emoji{width:48px;height:48px;border-radius:16px;background:color-mix(in srgb,var(--sc,var(--bg2)) 45%,var(--card));display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
 .tile b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chev{color:var(--muted);font-size:20px}
 .cardrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:12px 2px;border-bottom:1px solid var(--line)}
@@ -130,13 +130,38 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 
 /* ===== LERNMODUS ===== */
-.stage{perspective:1400px;height:min(58vh,480px);margin:14px 0;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{perspective:1400px;height:min(52vh,460px);margin:14px 0 26px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .swipe{position:absolute;inset:0;transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .3s}
 .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
 .flip.on{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);
-  border-radius:28px;box-shadow:0 12px 34px rgba(120,95,70,.16);padding:22px;display:flex;flex-direction:column;overflow:hidden;border:3px solid var(--face-b)}
+  border-radius:28px;padding:26px 22px 22px;display:flex;flex-direction:column;overflow:hidden;border:3px solid var(--face-b)}
 .face.back{transform:rotateY(180deg);background:var(--face)}
+.face::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--sc,var(--accent-l))}
+.face{box-shadow:0 12px 34px rgba(120,95,70,.16),0 0 0 var(--gw,0px) var(--glow,transparent),0 0 46px var(--glow,transparent)!important}
+.gcard{position:absolute;inset:0;border-radius:28px;background:var(--card);border:3px solid var(--face-b);box-shadow:var(--shadow)}
+.gcard.g1{transform:translateY(10px) scale(.955);opacity:.75} .gcard.g2{transform:translateY(20px) scale(.91);opacity:.45}
+.react{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:54px}
+.react svg{width:62px;height:52px;flex:none;animation:hop .5s ease}
+.react span{background:var(--card);border-radius:16px 16px 16px 5px;padding:8px 12px;font-weight:600;font-size:14.5px;box-shadow:var(--shadow);animation:fadeUp .3s ease both}
+@keyframes hop{0%{transform:translateY(0)}40%{transform:translateY(-9px) rotate(-4deg)}100%{transform:translateY(0)}}
+.goal{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.goal button{min-height:42px;padding:0 15px;border-radius:999px;background:var(--bg2);font-weight:700;font-size:14.5px}
+.goal button.on{background:var(--accent);color:var(--on-accent)}
+.goal input{width:92px;text-align:center;padding:9px 8px}
+.today{background:linear-gradient(140deg,var(--accent-l),var(--card) 70%)}
+.today .num{font-size:46px;font-weight:800;line-height:1;letter-spacing:-1px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line)}
+.swatches button.on{box-shadow:0 0 0 3px var(--text)}
+.swatches input[type=color]{width:46px;height:46px;padding:2px;border-radius:50%;border:2px solid var(--line);background:var(--card);cursor:pointer}
+.chart{display:flex;align-items:flex-end;gap:4px;height:130px;margin-top:8px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10.5px;color:var(--muted);font-weight:700}
+.chart .stk{width:100%;max-width:22px;border-radius:7px;overflow:hidden;display:flex;flex-direction:column-reverse;background:var(--bg2);min-height:4px}
+.chart .col.t{color:var(--accent-d)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpis div{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--shadow);font-size:13px;font-weight:700;color:var(--muted)}
+.kpis b{display:block;font-size:26px;color:var(--text)}
 .face .tag{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
 .face .txt{flex:1;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;min-height:0}
 .face.front .txt{text-align:center;font-size:24px;font-weight:700}
@@ -219,6 +244,7 @@ const dayStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth()+1
 const parseDay = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const daysUntil = s => Math.round((parseDay(s) - parseDay(dayStr())) / 86400000);
 const fmtDate = s => parseDay(s).toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'long'});
+const addDays = n => { const d = parseDay(dayStr()); d.setDate(d.getDate()+n); return dayStr(d); };
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
@@ -257,7 +283,8 @@ let S;                       // S = der ganze Zustand der App (alle Fächer, Kar
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>store.set(S), 150); }
 
 function emptyState(){ return {v:1, name:'Sydney', subjects:[], topics:[], cards:[], exams:[],
-  streak:{last:'', count:0, best:0}, reviewed:0, study:{sel:[], filter:'all', shuffle:true}}; }
+  streak:{last:'', count:0, best:0}, reviewed:0, log:{}, settings:{requeue:true},
+  study:{sel:[], filter:'due', shuffle:true, sprint:false, goal:0}}; }
 
 function demoState(){
   /* feste Kennungen, damit das Beispiel beim Übertragen zwischen Geräten nicht doppelt entsteht */
@@ -282,6 +309,24 @@ function count(cards){ const r={know:0,repeat:0,no:0,new:0,total:cards.length}; 
 function barHtml(n){ const p = x => n.total ? (x/n.total*100) : 0;
   return `<div class="bar"><i class="k" style="width:${p(n.know)}%"></i><i class="r" style="width:${p(n.repeat)}%"></i><i class="n" style="width:${p(n.no)}%"></i></div>`; }
 const plural = (n, one, many) => n + ' ' + (n===1 ? one : many);
+/* ----- Schlaues Wiederholen -----
+   Jede Karte merkt sich, wann sie wieder dran ist (due) und auf welcher Stufe sie steht (lv).
+   Je öfter man sie kann, desto länger die Pause: 1, 3, 7, 14, 30, 60 Tage. */
+const STEPS = [1,3,7,14,30,60];
+const SUBJECT_COLORS = ['#A9C99F','#EBCB85','#EBBFB3','#B7C9E2','#D4BFE3','#F2C1A0','#A8D5CF','#D9C7A8'];
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c||'') ? c : '';
+const isDue = c => !c.due || c.due <= dayStr();
+const isNew = c => !c.status || c.status==='new';
+function schedule(c, status){ const lv = c.lv||0;
+  if (status==='know'){ c.due = addDays(STEPS[Math.min(lv, STEPS.length-1)]); c.lv = lv+1; }
+  else if (status==='repeat'){ c.lv = Math.max(0, lv-1); c.due = addDays(1); }
+  else { c.lv = 0; c.due = dayStr(); } }
+const dueLabel = c => { if(isNew(c)) return 'noch nie gelernt'; const n = daysUntil(c.due||dayStr()); return n<=0 ? 'heute wieder dran' : n===1 ? 'morgen wieder dran' : 'in '+n+' Tagen wieder dran'; };
+const todayLog = () => S.log[dayStr()] || {n:0,know:0,repeat:0,no:0};
+/* Lernplan für einen Termin: wie viele Karten sind im Fach noch offen, wie viele pro Tag? */
+function examPlan(e){ if(!e.subjectId || !subj(e.subjectId)) return null; const cs = cardsOfSubject(e.subjectId); if(!cs.length) return null;
+  const open = cs.filter(c=>c.status!=='know').length, days = daysUntil(e.date); if(days<0) return null;
+  return {open, total:cs.length, perDay: Math.ceil(open/Math.max(1,days))}; }
 const STATUS = {know:'Kann ich', repeat:'Nochmal wiederholen', no:'Kann ich gar nicht', new:'Neu'};
 
 /* Das Chamäleon. Die Farbe kommt aus einer Variable, deshalb kann es die Farbe wechseln. */
@@ -308,7 +353,7 @@ let route = {name:'home'};
 const TABS = [['home','🏡','Start'],['subjects','📚','Fächer'],['study','✨','Lernen'],['exams','📅','Termine'],['more','🌿','Mehr']];
 function go(name, p={}){ route = {name, ...p}; render(); window.scrollTo(0,0); }
 function render(){
-  const tab = {subject:'subjects', topic:'subjects', session:'study', done:'study'}[route.name] || route.name;
+  const tab = {subject:'subjects', topic:'subjects', session:'study', done:'study', stats:'more'}[route.name] || route.name;
   $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
   document.body.classList.toggle('studying', route.name==='session');
   $('#app').innerHTML = `<div class="view">${PAGES[route.name]()}</div>`;
@@ -321,6 +366,7 @@ const PAGES = {
     const n = count(S.cards), hard = n.repeat + n.no, h = new Date().getHours();
     const hello = h<11 ? 'Guten Morgen' : h<18 ? 'Hallo' : 'Guten Abend';
     const up = S.exams.filter(e=>daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+    const due = S.cards.filter(isDue), dueNew = due.filter(isNew).length, tl = todayLog();
     let msg;
     if (!S.cards.length) msg = 'Ich bin Karty! Leg dein erstes Fach an, dann lernen wir zusammen. 🌿';
     else if (up[0] && daysUntil(up[0].date)<=3) msg = `${esc(up[0].title)} ist ${daysUntil(up[0].date)===0?'heute':daysUntil(up[0].date)===1?'morgen':'in '+daysUntil(up[0].date)+' Tagen'}. Du schaffst das! 💪`;
@@ -328,14 +374,20 @@ const PAGES = {
     else if (S.streak.count>1 && daysUntil(S.streak.last)===-1) msg = `${S.streak.count} Tage am Stück! Machen wir heute weiter? 🔥`;
     else msg = pick(['Schön, dass du da bist! Eine kleine Runde?','Bereit für ein paar Kärtchen? 🌿','Ich hab die Karten schon gemischt!']);
     const streakAlive = S.streak.last===dayStr() || daysUntil(S.streak.last||'2000-01-01')===-1;
+    const sprintExam = up.find(e=>daysUntil(e.date)<=3 && examPlan(e));
     return `<p class="muted" style="margin:0">${hello},</p><h1>${esc(S.name)} 🤍</h1>
       ${mascot(msg)}
+      <div class="box today"><div class="row"><div class="grow"><b>Heute</b>
+          <div class="num">${due.length}</div><div class="small">${due.length===1?'Karte wartet':'Karten warten'} auf dich${dueNew?` <span class="muted">· davon ${dueNew} neu</span>`:''}</div></div>
+          <span class="chip">🔥 ${streakAlive?S.streak.count:0} ${(streakAlive?S.streak.count:0)===1?'Tag':'Tage'}</span></div>
+        <p class="muted small" style="margin:8px 0 12px">${tl.n ? `Heute schon ${plural(tl.n,'Karte','Karten')} gelernt.` : S.cards.length ? 'Heute noch nichts gelernt.' : 'Noch keine Karten angelegt.'}</p>
+        <button class="btn block" data-a="goStudy">✨ Jetzt lernen</button>
+        ${sprintExam?`<button class="btn ghost block" style="margin-top:8px" data-a="studyExam" data-id="${sprintExam.id}">🔥 Sprint für „${esc(sprintExam.title)}“</button>`:''}
+        ${hard?`<button class="btn ghost block" style="margin-top:8px" data-a="quickHard">Nur die ${plural(hard,'schwere Karte','schweren Karten')} üben</button>`:''}</div>
       <div class="box"><div class="row"><div class="grow"><b>Dein Fortschritt</b><div class="muted small">${n.know} von ${plural(n.total,'Karte','Karten')} kannst du schon</div></div>
-        <span class="chip">🔥 ${streakAlive?S.streak.count:0} ${(streakAlive?S.streak.count:0)===1?'Tag':'Tage'}</span></div>
+        <button class="btn ghost sm" data-a="openStats">📊 Statistik</button></div>
         <div style="margin-top:12px">${barHtml(n)}</div>
         <div class="legend"><span><i class="dot know"></i>${n.know} kann ich</span><span><i class="dot repeat"></i>${n.repeat} wiederholen</span><span><i class="dot no"></i>${n.no} gar nicht</span><span><i class="dot new"></i>${n.new} neu</span></div></div>
-      <button class="btn block" data-a="tab" data-k="study">✨ Jetzt lernen</button>
-      ${hard?`<button class="btn ghost block" style="margin-top:8px" data-a="quickHard">Nur die ${plural(hard,'schwere Karte','schweren Karten')} üben</button>`:''}
       <h2>Nächste Termine</h2>
       ${up.length ? up.slice(0,3).map(examRow).join('') : `<div class="box muted small">Noch keine Termine. Trag Tests und Prüfungen unter „Termine“ ein.</div>`}`;
   },
@@ -352,7 +404,7 @@ const PAGES = {
       body = `<div class="empty">${chameleon()}<p>Noch keine Fächer.<br>Leg dein erstes Fach an!</p></div>`;
     } else {
       body = S.subjects.map(s => { const n = count(cardsOfSubject(s.id));
-        return `<div class="box"><button class="tile" data-a="openSubject" data-id="${s.id}"><span class="emoji">${esc(s.emoji||'📘')}</span>
+        return `<div class="box"><button class="tile" data-a="openSubject" data-id="${s.id}" style="--sc:${okColor(s.color)||'var(--bg2)'}"><span class="emoji">${esc(s.emoji||'📘')}</span>
           <span class="grow"><b>${esc(s.name)}</b><span class="muted small">${plural(topicsOf(s.id).length,'Thema','Themen')} · ${plural(n.total,'Karte','Karten')}</span>
           <div style="margin-top:8px">${barHtml(n)}</div></span><span class="chev">›</span></button></div>`; }).join('');
     }
@@ -400,51 +452,82 @@ const PAGES = {
       return `<button class="check ${cls}" data-a="selSubject" data-id="${s.id}"><span class="cb">${cls==='on'?'✓':cls?'–':''}</span><b class="grow">${esc(s.emoji||'')} ${esc(s.name)}</b></button>
         ${ts.map(t=>`<button class="check sub ${sel.has(t.id)?'on':''}" data-a="selTopic" data-id="${t.id}"><span class="cb">${sel.has(t.id)?'✓':''}</span><span class="grow">${esc(t.name)}</span><span class="muted small">${cardsOfTopic(t.id).length}</span></button>`).join('')}`; }).join('');
     if (!S.cards.length) return `<h1>Lernen</h1>${mascot('Erst brauchen wir ein paar Karten. Leg unter „Fächer“ los!')}<button class="btn block" data-a="tab" data-k="subjects">Zu den Fächern</button>`;
+    const goal = st.goal||0, nStart = goal ? Math.min(goal, pool.length) : pool.length;
+    const FT = {due:'Karten, die heute dran sind, und neue Karten.', all:'Alle Karten, auch die, die du schon kannst.', hard:'Nur „Nochmal wiederholen“ und „Kann ich gar nicht“.', new:'Nur Karten, die du noch nie gelernt hast.'};
     return `<div class="topbar"><h1>Lernen</h1><button class="btn ghost sm" data-a="selAll">${sel.size?'Nichts':'Alles'} auswählen</button></div>
       <p class="muted small">Tippe an, was du lernen möchtest. Du kannst ganze Fächer, einzelne Themen oder alles gemischt wählen.</p>
       <div class="box">${tree}</div>
-      <label>Welche Karten?</label>
-      <div class="seg">${[['all','Alle'],['hard','Nur schwere'],['new','Nur neue']].map(([k,l])=>`<button class="${st.filter===k?'on':''}" data-a="setFilter" data-k="${k}">${l}</button>`).join('')}</div>
-      <p class="muted small" style="margin-top:6px">${{all:'Alle Karten, auch die, die du schon kannst.',hard:'Nur „Nochmal wiederholen“ und „Kann ich gar nicht“.',new:'Nur Karten, die du noch nie gelernt hast.'}[st.filter]}</p>
-      <button class="check ${st.shuffle?'on':''}" data-a="toggleShuffle"><span class="cb">${st.shuffle?'✓':''}</span><span class="grow">Karten mischen</span></button>
+      <button class="check ${st.sprint?'on':''}" data-a="toggleSprint"><span class="cb">${st.sprint?'✓':''}</span><span class="grow"><b>🔥 Prüfungs-Sprint</b><br><span class="muted small">Für kurz vor der Arbeit: Jede Karte kommt in dieser Runde so oft wieder, bis du sie kannst. Du kannst den Sprint beliebig oft am Tag machen.</span></span></button>
+      ${st.sprint ? '' : `<label>Welche Karten?</label>
+      <div class="seg">${[['due','Fällig'],['all','Alle'],['hard','Schwere'],['new','Neue']].map(([k,l])=>`<button class="${st.filter===k?'on':''}" data-a="setFilter" data-k="${k}">${l}</button>`).join('')}</div>
+      <p class="muted small" style="margin-top:6px">${FT[st.filter]||FT.due}</p>`}
+      <label>🎯 Dein Ziel für diese Runde</label>
+      <div class="goal">${[10,20,30].map(g=>`<button class="${goal===g?'on':''}" data-a="setGoal" data-g="${g}">${g}</button>`).join('')}<button class="${goal?'':'on'}" data-a="setGoal" data-g="0">Alle</button>
+        <input type="number" id="goalIn" min="1" max="999" inputmode="numeric" placeholder="eigene" value="${goal && ![10,20,30].includes(goal) ? goal : ''}"><span class="muted small">Karten</span></div>
+      <button class="check ${st.shuffle?'on':''}" data-a="toggleShuffle" style="margin-top:6px"><span class="cb">${st.shuffle?'✓':''}</span><span class="grow">Karten mischen</span></button>
       <div style="height:8px"></div>
-      <button class="btn block" data-a="startStudy" ${pool.length?'':'disabled'}>✨ ${pool.length ? plural(pool.length,'Karte','Karten')+' lernen' : 'Keine Karten ausgewählt'}</button>`;
+      <button class="btn block" id="startBtn" data-a="startStudy" ${pool.length?'':'disabled'}>${pool.length ? (st.sprint?'🔥 Sprint mit ':'✨ ')+plural(nStart,'Karte','Karten')+(st.sprint?' starten':' lernen') : sel.size ? 'Keine passenden Karten. Wähle „Alle“.' : 'Keine Karten ausgewählt'}</button>`;
   },
 
   /* --- Lernen: die Karte selbst --- */
   session(){
     const c = card(sess.queue[sess.i]); if(!c){ return PAGES.done(); }
-    const t = topic(c.topicId), s = t && subj(t.subjectId);
+    const t = topic(c.topicId), s = t && subj(t.subjectId), left = sess.queue.length - sess.i - 1;
     const img = side => c.img && (c.imgSide||'back')===side ? `<img src="${c.img}" alt="">` : '';
+    const r = sess.react || {text: sess.sprint ? 'Sprint! Jede Karte kommt wieder, bis sie sitzt. 🔥' : 'Los geht’s! Tippe auf die Karte. 🌿'};
     return `<div class="topbar"><button class="iconbtn" data-a="quitStudy" title="Beenden">✕</button>
         <div class="grow"><div class="bar"><i class="k" style="width:${sess.i/sess.queue.length*100}%"></i></div></div>
-        <b class="small">${sess.i+1} / ${sess.queue.length}</b>
+        <b class="small">${sess.sprint?'🔥 ':''}${sess.i+1} / ${sess.queue.length}</b>
         <button class="iconbtn" data-a="undo" title="Zurück" ${sess.hist.length?'':'disabled style="opacity:.35"'}>↶</button></div>
-      <div class="stage" id="stage"><div class="swipe" id="swipe">
+      <div class="stage" id="stage">${left>1?'<div class="gcard g2"></div>':''}${left>0?'<div class="gcard g1"></div>':''}<div class="swipe" id="swipe">
         <span class="stamp know">Kann ich</span><span class="stamp no">Gar nicht</span><span class="stamp repeat">Nochmal</span>
-        <div class="flip ${sess.flipped?'on':''}" id="flip">
-          <div class="face front"><span class="tag">${esc(s?.name||'')} · ${esc(t?.name||'')}</span><div class="txt"><div>${img('front')}${esc(c.front)}</div></div><span class="hint">Tippen zum Umdrehen</span></div>
+        <div class="flip ${sess.flipped?'on':''}" id="flip" style="${okColor(s?.color)?`--sc:${s.color}`:''}">
+          <div class="face front"><span class="tag">${esc(s?.emoji||'')} ${esc(s?.name||'')} · ${esc(t?.name||'')}</span><div class="txt"><div>${img('front')}${esc(c.front)}</div></div><span class="hint">Tippen zum Umdrehen</span></div>
           <div class="face back"><span class="tag">Antwort</span><div class="txt" id="backtxt"><div>${img('back')}${fmtBack(c.back)}</div></div><span class="hint">← gar nicht · ↑ nochmal · kann ich →</span></div>
         </div></div></div>
       <div class="rate ${sess.flipped?'':'off'}" id="rate">
         <button class="no" data-a="rate" data-s="no"><span>😵‍💫</span>Kann ich gar nicht</button>
         <button class="repeat" data-a="rate" data-s="repeat"><span>🔁</span>Nochmal wiederholen</button>
-        <button class="know" data-a="rate" data-s="know"><span>🌟</span>Kann ich</button></div>`;
+        <button class="know" data-a="rate" data-s="know"><span>🌟</span>Kann ich</button></div>
+      <div class="react">${chameleon(r.color)}<span>${r.text}</span></div>`;
   },
 
   /* --- Lernen: Ergebnis am Ende --- */
   done(){
-    const r = sess.res, total = r.know+r.repeat+r.no, ratio = total ? r.know/total : 0, hard = r.repeat + r.no;
+    const r = {know:0,repeat:0,no:0}; Object.values(sess.last).forEach(v=>r[v]++);
+    const total = r.know+r.repeat+r.no, ratio = total ? r.know/total : 0, hard = r.repeat + r.no, turns = sess.hist.length;
     const msg = ratio===1 ? pick(['Alles gewusst! Du bist ein Star! 🌟','Perfekt! Ich werde ganz grün vor Freude! 💚'])
       : ratio>=.6 ? pick(['Richtig stark! Den Rest schaffen wir auch. 💪','Super gemacht! Ich bin stolz auf dich! 🌸'])
       : pick(['Jede Runde macht dich besser. Gleich nochmal? 🌱','Aller Anfang ist schwer. Du bleibst dran, das zählt! 🤍']);
     const color = ratio>=.6 ? ['#A9C99F','#7FA877'] : ratio>=.3 ? ['#EBCB85','#CFA956'] : ['#EBBFB3','#D49A8C'];
-    return `<div class="center" style="padding-top:10px"><h1>Runde geschafft!</h1><p class="muted">${plural(total,'Karte','Karten')} gelernt</p></div>
+    const goalTxt = sess.goal ? (total>=sess.goal ? `🎯 Ziel erreicht: ${plural(sess.goal,'Karte','Karten')}!` : `🎯 ${total} von ${sess.goal} Karten deines Ziels`) : '';
+    return `<div class="center" style="padding-top:10px"><h1>${sess.sprint?'Sprint geschafft!':'Runde geschafft!'}</h1><p class="muted">${plural(total,'Karte','Karten')} gelernt${turns>total?` · ${turns} Mal umgedreht`:''}</p>
+      ${goalTxt?`<span class="chip">${goalTxt}</span>`:''}</div>
       ${mascot(msg,'big',color)}
       <div class="stats3"><div style="background:var(--know-l)"><b>${r.know}</b>Kann ich</div><div style="background:var(--repeat-l)"><b>${r.repeat}</b>Wiederholen</div><div style="background:var(--no-l)"><b>${r.no}</b>Gar nicht</div></div>
       ${hard?`<button class="btn block" data-a="againHard">🔁 Die ${plural(hard,'schwere Karte','schweren Karten')} nochmal</button><div style="height:8px"></div>`:''}
       <button class="btn ${hard?'ghost':''} block" data-a="againAll">Alle nochmal</button><div style="height:8px"></div>
       <button class="btn ghost block" data-a="tab" data-k="home">Fertig</button>`;
+  },
+
+  /* --- Statistik --- */
+  stats(){
+    const days = []; for(let i=13;i>=0;i--) days.push(addDays(-i));
+    const max = Math.max(1, ...days.map(d=>S.log[d]?.n||0));
+    const cols = days.map(d=>{ const l = S.log[d] || {n:0,know:0,repeat:0,no:0}; const h = l.n/max*100;
+      return `<div class="col ${d===dayStr()?'t':''}"><span>${l.n||''}</span><div class="stk" style="height:${Math.max(h,3)}%"><i style="height:${l.n?l.know/l.n*100:0}%;background:var(--know)"></i><i style="height:${l.n?l.repeat/l.n*100:0}%;background:var(--repeat)"></i><i style="height:${l.n?l.no/l.n*100:0}%;background:var(--no)"></i></div><span>${parseDay(d).getDate()}.</span></div>`; }).join('');
+    const all = Object.values(S.log), sum = all.reduce((a,l)=>a+l.n,0), week = days.slice(7).reduce((a,d)=>a+(S.log[d]?.n||0),0);
+    const n = count(S.cards), alive = S.streak.last===dayStr() || daysUntil(S.streak.last||'2000-01-01')===-1;
+    return `<div class="topbar"><button class="iconbtn" data-a="tab" data-k="home">‹</button><h1>Statistik</h1></div>
+      <div class="kpis"><div><b>${todayLog().n}</b>heute gelernt</div><div><b>${week}</b>in den letzten 7 Tagen</div>
+        <div><b>🔥 ${alive?S.streak.count:0}</b>Tage am Stück</div><div><b>${S.streak.best||0}</b>längste Serie</div>
+        <div><b>${sum}</b>Mal Karten umgedreht</div><div><b>${all.length}</b>${all.length===1?'Lerntag':'Lerntage'} insgesamt</div></div>
+      <h2>Die letzten 14 Tage</h2>
+      <div class="box"><div class="chart">${cols}</div>
+        <div class="legend"><span><i class="dot know"></i>kann ich</span><span><i class="dot repeat"></i>wiederholen</span><span><i class="dot no"></i>gar nicht</span></div></div>
+      <h2>Deine Fächer</h2>
+      ${S.subjects.length ? S.subjects.map(s=>{ const m = count(cardsOfSubject(s.id)); return `<div class="box"><div class="row"><b class="grow">${esc(s.emoji||'')} ${esc(s.name)}</b><span class="muted small">${m.total?Math.round(m.know/m.total*100):0} %</span></div><div style="margin-top:8px">${barHtml(m)}</div></div>`; }).join('') : '<div class="empty">Noch keine Fächer.</div>'}
+      <div class="box"><b>Alle Karten</b><div style="margin-top:8px">${barHtml(n)}</div><div class="legend"><span><i class="dot know"></i>${n.know} kann ich</span><span><i class="dot repeat"></i>${n.repeat} wiederholen</span><span><i class="dot no"></i>${n.no} gar nicht</span><span><i class="dot new"></i>${n.new} neu</span></div></div>`;
   },
 
   /* --- Termine --- */
@@ -473,6 +556,7 @@ const PAGES = {
         <p class="small"><b>1.</b> Tippe auf „Anweisung kopieren“.<br><b>2.</b> Öffne die Claude-App, füge die Anweisung ein und hänge Fotos vom Arbeitsblatt an.<br><b>3.</b> Kopiere Claudes Antwort.<br><b>4.</b> Komm zurück und tippe auf „Antwort einfügen“.</p>
         <pre class="prompt" id="prompt">${esc(PROMPT)}</pre>
         <div class="row"><button class="btn grow" data-a="copyPrompt">Anweisung kopieren</button><button class="btn ghost grow" data-a="importText">Antwort einfügen</button></div></div>
+      <button class="btn ghost block" data-a="openStats">📊 Statistik ansehen</button>
       <h2>💾 Sichern &amp; Übertragen</h2>
       <div class="box"><p class="small muted">Deine Karten liegen nur auf diesem Gerät. Mit „Exportieren“ speicherst du eine Datei. Auf einem anderen Gerät holst du sie mit „Importieren“ wieder rein, zum Beispiel vom Handy auf den Laptop.</p>
         <div class="row"><button class="btn grow" data-a="exportData">Exportieren</button><button class="btn ghost grow" data-a="importData">Importieren</button></div>
@@ -481,6 +565,7 @@ const PAGES = {
       <div class="box"><label style="margin-top:0">Aussehen</label>
         <div class="seg">${[['light','☀️ Hell'],['dark','🌙 Dunkel'],['auto','Automatisch']].map(([k,l])=>`<button class="${THEME===k?'on':''}" data-a="setTheme" data-k="${k}">${l}</button>`).join('')}</div>
         <p class="muted small" style="margin-top:6px">„Automatisch“ richtet sich nach der Einstellung deines Geräts.</p>
+        <button class="check ${S.settings.requeue?'on':''}" data-a="toggleRequeue"><span class="cb">${S.settings.requeue?'✓':''}</span><span class="grow"><b>Schwere Karten gleich nochmal</b><br><span class="muted small">„Kann ich gar nicht“-Karten tauchen in derselben Runde nach ein paar Karten wieder auf.</span></span></button>
         <label>Dein Name</label><input type="text" id="name" value="${esc(S.name)}" maxlength="30">
         <div style="height:12px"></div><button class="btn danger block sm" data-a="wipe">Alle Daten löschen</button></div>
       <p class="center muted small">Kartney · mit 🤍 für Sydney gebaut</p>`;
@@ -490,7 +575,8 @@ const PAGES = {
 const dayLabel = d => { const n = daysUntil(d); return n===0?'heute':n===1?'morgen':n<0?'vorbei':'in '+n+' Tagen'; };
 function examRow(e){ const n = daysUntil(e.date), s = subj(e.subjectId);
   return `<div class="box"><button class="tile" data-a="editExam" data-id="${e.id}"><span class="days ${n>=0&&n<=3?'soon':''}">${n<0?'<b>✓</b>vorbei':n===0?'<b>!</b>heute':`<b>${n}</b>${n===1?'Tag':'Tage'}`}</span>
-    <span class="grow"><b>${esc(e.title)}</b><span class="muted small">${esc(e.kind||'Test')}${s?' · '+esc(s.name):''} · ${fmtDate(e.date)}</span></span></button></div>`; }
+    <span class="grow"><b>${esc(e.title)}</b><span class="muted small">${esc(e.kind||'Test')}${s?' · '+esc(s.name):''} · ${fmtDate(e.date)}</span>
+    ${(p=>p?`<span class="small" style="display:block;margin-top:3px">${p.open?`Noch ${plural(p.open,'Karte','Karten')} offen · etwa ${p.perDay} pro Tag`:'Alle Karten sitzen! 🌟'}</span>`:'')(examPlan(e))}</span></button></div>`; }
 function cardRow(c, sub){ return `<button class="cardrow" data-a="editCard" data-id="${c.id}"><i class="dot ${c.status||'new'}" title="${STATUS[c.status||'new']}"></i>
   <span class="grow"><b>${esc(c.front)}</b>${sub?`<div class="muted small">${sub}</div>`:''}<div class="b">${esc(c.back)}</div></span>${c.img?'<span>🖼️</span>':''}</button>`; }
 
@@ -521,7 +607,10 @@ A:
 /* Text in Karten umwandeln. Versteht "Fach:", "Thema:", "F:", "A:" und "---". */
 function parseCards(text, ctx={}){
   const lines = text.replace(/\r/g,'').split('\n').filter(l=>!/^\s*```/.test(l)).map(l=>l.replace(/^\s*\*\*(.+?)\*\*\s*/, '$1 '));
+  const FRONT = /^\s*(F|Frage|Vorderseite|V|Begriff)\s*:/i;
   const useDash = lines.some(l=>/^\s*-{3,}\s*$/.test(l));
+  /* Ohne --- aber mit "F:"-Zeilen: jede "F:"-Zeile beginnt eine neue Karte. Leerzeilen dazwischen sind dann erlaubt. */
+  const useF = !useDash && lines.some(l=>FRONT.test(l));
   let s = ctx.subject||'', t = ctx.topic||'', block = []; const out = [];
   const flush = () => { const b = block.join('\n').trim(); block = []; if(!b) return;
     let front, back; const ls = b.split('\n');
@@ -535,46 +624,75 @@ function parseCards(text, ctx={}){
   for (const l of lines){ let m;
     if ((m = l.match(/^\s*Fach\s*:\s*(.+)$/i))){ flush(); s = m[1].trim(); continue; }
     if ((m = l.match(/^\s*Thema\s*:\s*(.+)$/i))){ flush(); t = m[1].trim(); continue; }
+    if (useF){ if (FRONT.test(l)) flush(); block.push(l); continue; }
     if (useDash ? /^\s*-{3,}\s*$/.test(l) : l.trim()===''){ flush(); continue; }
     block.push(l); }
   flush(); return out;
 }
 
 /* ---------- 5. Lernmodus ---------- */
-let sess = {queue:[], i:0, res:{know:0,repeat:0,no:0}, hist:[], flipped:false};
-function studyPool(){ const sel = new Set(S.study.sel);
+let sess = {queue:[], i:0, last:{}, hist:[], again:{}, flipped:false};
+function studyPool(){ const sel = new Set(S.study.sel), f = S.study.sprint ? 'all' : S.study.filter;
   let cs = S.cards.filter(c=>sel.has(c.topicId));
-  if (S.study.filter==='hard') cs = cs.filter(c=>c.status==='repeat'||c.status==='no');
-  if (S.study.filter==='new') cs = cs.filter(c=>!c.status||c.status==='new');
+  if (f==='due') cs = cs.filter(isDue);
+  if (f==='hard') cs = cs.filter(c=>c.status==='repeat'||c.status==='no');
+  if (f==='new') cs = cs.filter(isNew);
   return cs; }
-function startSession(cards){ if(!cards.length) return toast('Keine Karten zum Lernen');
-  const ids = cards.map(c=>c.id);
-  sess = {queue: S.study.shuffle ? shuffle(ids) : ids, i:0, res:{know:0,repeat:0,no:0}, hist:[], flipped:false, all:ids}; go('session'); }
-function flip(){ sess.flipped = !sess.flipped; $('#flip')?.classList.toggle('on', sess.flipped); $('#rate')?.classList.toggle('off', !sess.flipped && !sess.seen); if(sess.flipped){ sess.seen = true; $('#rate')?.classList.remove('off'); } }
+/* Eine Lernrunde starten. opt.sprint = Prüfungs-Sprint, opt.goal = Anzahl Karten als Ziel */
+function startSession(cards, opt={}){ if(!cards.length) return toast('Keine Karten zum Lernen');
+  let ids = cards.map(c=>c.id); if (S.study.shuffle) ids = shuffle(ids);
+  /* Im Sprint zuerst die Karten, die noch nicht sitzen */
+  if (opt.sprint) ids.sort((a,b)=>(card(a).status==='know') - (card(b).status==='know'));
+  if (opt.goal) ids = ids.slice(0, opt.goal);
+  sess = {queue:ids, all:ids.slice(), i:0, last:{}, hist:[], again:{}, flipped:false, sprint:!!opt.sprint, goal:opt.goal||0, combo:0}; go('session'); }
+function flip(){ sess.flipped = !sess.flipped; $('#flip')?.classList.toggle('on', sess.flipped); if(sess.flipped){ sess.seen = true; $('#rate')?.classList.remove('off'); } }
 function rate(status){
   const c = card(sess.queue[sess.i]); if(!c || sess.busy) return; sess.busy = true;
-  sess.hist.push({id:c.id, prev:c.status, status}); c.status = status; c.last = Date.now(); sess.res[status]++; S.reviewed++;
-  const today = dayStr();
+  const h = {id:c.id, status, prev:{status:c.status, due:c.due, lv:c.lv, last:c.last}, prevLast:sess.last[c.id], prevStreak:{...S.streak}, combo:sess.combo, react:sess.react, ins:-1};
+  c.status = status; c.last = Date.now(); sess.last[c.id] = status; S.reviewed++;
+  /* Im Sprint bleibt der normale Lernplan unberührt, damit man beliebig oft wiederholen kann */
+  if (!sess.sprint) schedule(c, status);
+  /* Karte in derselben Runde nochmal einreihen */
+  let gap = 0;
+  if (sess.sprint){ gap = status==='no' ? 3 : status==='repeat' ? 6 : 0; }
+  else if (S.settings.requeue && status==='no' && (sess.again[c.id]||0) < 2){ gap = 4; }
+  if (gap){ h.ins = Math.min(sess.i+1+gap, sess.queue.length); sess.queue.splice(h.ins, 0, c.id); sess.again[c.id] = (sess.again[c.id]||0)+1; }
+  const today = dayStr(), l = S.log[today] || (S.log[today] = {n:0,know:0,repeat:0,no:0}); l.n++; l[status]++;
   if (S.streak.last !== today){ S.streak.count = (S.streak.last && daysUntil(S.streak.last)===-1) ? S.streak.count+1 : 1; S.streak.last = today; S.streak.best = Math.max(S.streak.best||0, S.streak.count); }
-  save();
+  /* Karty reagiert */
+  sess.combo = status==='know' ? sess.combo+1 : 0;
+  sess.react = status==='know' ? {text: sess.combo>=3 ? `${sess.combo} in Folge! 🔥` : pick(['Super! 🌟','Jaaa! 💚','Stark gemacht!','Die sitzt! ✨'])}
+    : status==='repeat' ? {text: pick(['Fast! Das wird. 🌱','Nah dran! Gleich klappt’s.']), color:['#EBCB85','#CFA956']}
+    : {text: gap ? 'Macht nichts, die kommt gleich nochmal. 🤍' : 'Macht nichts, wir üben das. 🤍', color:['#EBBFB3','#D49A8C']};
+  sess.hist.push(h); save();
   const sw = $('#swipe'); const to = {know:'translate(120%,-10%) rotate(18deg)', no:'translate(-120%,-10%) rotate(-18deg)', repeat:'translate(0,-120%)'}[status];
   if (sw){ sw.style.transition = ''; sw.style.transform = to; sw.style.opacity = '0'; }
   setTimeout(()=>{ sess.busy = false; sess.i++; sess.flipped = false; sess.seen = false;
     if (sess.i >= sess.queue.length){ go('done'); confetti(); } else render(); }, 260);
 }
-function undo(){ const h = sess.hist.pop(); if(!h) return; const c = card(h.id); if(c) c.status = h.prev; sess.res[h.status]--; sess.i--; sess.flipped = false; sess.seen = false; save(); render(); }
+/* Letzte Einsortierung zurücknehmen. Während die Karte noch wegfliegt (busy), passiert nichts. */
+function undo(){ if (sess.busy) return; const h = sess.hist.pop(); if(!h) return; const c = card(h.id);
+  if (c) Object.assign(c, h.prev);
+  if (h.ins>=0 && sess.queue[h.ins]===h.id){ sess.queue.splice(h.ins,1); sess.again[h.id]--; }
+  if (h.prevLast) sess.last[h.id] = h.prevLast; else delete sess.last[h.id];
+  const l = S.log[dayStr()]; if (l && l.n>0){ l.n--; l[h.status] = Math.max(0, l[h.status]-1); if(!l.n) delete S.log[dayStr()]; }
+  S.streak = h.prevStreak; S.reviewed = Math.max(0, S.reviewed-1);
+  sess.combo = h.combo; sess.react = h.react; sess.i--; sess.flipped = false; sess.seen = false; save(); if (route.name!=='session') route = {name:'session'}; render(); }
 
 /* Wischen und Tippen auf der Karte */
 function bindCard(){
   const st = $('#stage'), sw = $('#swipe'); if(!st) return; let sx, sy, dx=0, dy=0, down=false, moved=false;
   const stamps = {know:sw.querySelector('.stamp.know'), no:sw.querySelector('.stamp.no'), repeat:sw.querySelector('.stamp.repeat')};
-  const reset = () => { sw.style.transition=''; sw.style.transform=''; Object.values(stamps).forEach(x=>x.style.opacity=0); };
+  const reset = () => { sw.style.transition=''; sw.style.transform=''; sw.style.setProperty('--glow','transparent'); sw.style.setProperty('--gw','0px'); Object.values(stamps).forEach(x=>x.style.opacity=0); };
   st.onpointerdown = e => { const bt = $('#backtxt'); if (sess.flipped && bt && bt.scrollHeight > bt.clientHeight+4 && bt.contains(e.target)) { st.style.touchAction='pan-y'; return; }
     st.style.touchAction='none'; down=true; moved=false; sx=e.clientX; sy=e.clientY; dx=dy=0; try{st.setPointerCapture(e.pointerId)}catch(_){} };
   st.onpointermove = e => { if(!down) return; dx=e.clientX-sx; dy=e.clientY-sy; if(Math.abs(dx)+Math.abs(dy)>10) moved=true;
     if(moved && sess.flipped){ sw.style.transition='none'; sw.style.transform=`translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/22}deg)`;
       stamps.know.style.opacity = Math.max(0,Math.min(1,dx/90)); stamps.no.style.opacity = Math.max(0,Math.min(1,-dx/90));
-      stamps.repeat.style.opacity = Math.abs(dx)<60 ? Math.max(0,Math.min(1,-dy/90)) : 0; } };
+      stamps.repeat.style.opacity = Math.abs(dx)<60 ? Math.max(0,Math.min(1,-dy/90)) : 0;
+      /* farbiges Leuchten je nach Richtung */
+      const dir = dx>30 ? 'know' : dx<-30 ? 'no' : dy<-30 ? 'repeat' : '';
+      sw.style.setProperty('--glow', dir ? `var(--${dir})` : 'transparent'); sw.style.setProperty('--gw', dir ? '4px' : '0px'); } };
   st.onpointerup = st.onpointercancel = e => { if(!down) return; down=false;
     if(!moved){ if(e.type==='pointerup') flip(); return; }
     if(!sess.flipped){ reset(); return; }
@@ -626,11 +744,14 @@ const A = {
   editSubject(d){ const s = d.id && subj(d.id);
     sheet(`${sheetHead(s?'Fach bearbeiten':'Neues Fach')}<label>Name</label><input type="text" id="f_name" value="${esc(s?.name||'')}" placeholder="z. B. Pädagogik" maxlength="50" autofocus>
       <label>Symbol</label><div id="f_emoji" data-v="${esc(s?.emoji||'📘')}" style="display:flex;flex-wrap:wrap;gap:6px">${EMOJIS.map(e=>`<button class="iconbtn" data-a="pickEmoji" data-e="${e}" style="${e===(s?.emoji||'📘')?'outline:3px solid var(--accent)':''}">${e}</button>`).join('')}</div>
+      <label>Farbe</label><div class="swatches" id="f_color" data-v="${okColor(s?.color)||SUBJECT_COLORS[S.subjects.length%SUBJECT_COLORS.length]}">${SUBJECT_COLORS.map(c=>`<button data-a="pickColor" data-c="${c}" style="background:${c}" class="${c===(okColor(s?.color)||SUBJECT_COLORS[S.subjects.length%SUBJECT_COLORS.length])?'on':''}" title="Farbe"></button>`).join('')}
+        <input type="color" id="f_colorIn" value="${okColor(s?.color)||'#A9C99F'}" title="Eigene Farbe"><span class="muted small">eigene</span></div>
       <div style="height:16px"></div><button class="btn block" data-a="saveSubject" data-id="${s?.id||''}">Speichern</button>
       ${s?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delSubject" data-id="${s.id}">Fach löschen</button>`:''}`); },
   pickEmoji(d, el){ $('#f_emoji').dataset.v = d.e; $('#f_emoji').querySelectorAll('button').forEach(b=>b.style.outline=''); el.style.outline='3px solid var(--accent)'; },
+  pickColor(d, el){ $('#f_color').dataset.v = d.c; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
   saveSubject(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
-    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); },
+    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; s.color = okColor($('#f_color').dataset.v); delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); },
   delSubject(d){ const n = cardsOfSubject(d.id).length; if(!confirm(`Fach wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`)) return;
     const tids = new Set(topicsOf(d.id).map(t=>t.id)); S.cards = S.cards.filter(c=>!tids.has(c.topicId)); S.topics = S.topics.filter(t=>t.subjectId!==d.id); S.subjects = S.subjects.filter(s=>s.id!==d.id);
     S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); closeSheet(); go('subjects'); },
@@ -653,7 +774,7 @@ const A = {
       <label>Bild (optional)</label><div class="row"><button class="btn ghost sm" data-a="pickImg">🖼️ Bild wählen</button>
         <select id="f_side" style="width:auto;flex:1"><option value="back" ${c?.imgSide!=='front'?'selected':''}>auf der Rückseite</option><option value="front" ${c?.imgSide==='front'?'selected':''}>auf der Vorderseite</option></select></div>
       <input type="file" id="f_img" accept="image/*" hidden><div id="imgprev">${draftImg?`<img class="thumb" src="${draftImg}"><button class="btn ghost sm" style="margin-top:6px" data-a="rmImg">Bild entfernen</button>`:''}</div>
-      ${c?`<label>Stapel</label><div class="seg">${['new','no','repeat','know'].map(k=>`<button class="${(c.status||'new')===k?'on':''}" data-a="setStatus" data-k="${k}" style="font-size:12.5px">${{new:'Neu',no:'Gar nicht',repeat:'Nochmal',know:'Kann ich'}[k]}</button>`).join('')}</div><input type="hidden" id="f_status" value="${c.status||'new'}">`:''}
+      ${c?`<label>Stapel <span class="muted" style="font-weight:500">· ${dueLabel(c)}</span></label><div class="seg">${['new','no','repeat','know'].map(k=>`<button class="${(c.status||'new')===k?'on':''}" data-a="setStatus" data-k="${k}" style="font-size:12.5px">${{new:'Neu',no:'Gar nicht',repeat:'Nochmal',know:'Kann ich'}[k]}</button>`).join('')}</div><input type="hidden" id="f_status" value="${c.status||'new'}">`:''}
       <div style="height:16px"></div><button class="btn block" data-a="saveCard" data-id="${c?.id||''}" data-tid="${d.tid||c?.topicId||''}">Speichern</button>
       ${c?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delCard" data-id="${c.id}">Karte löschen</button>`
          :`<div style="height:8px"></div><button class="btn ghost block" data-a="saveCard" data-tid="${d.tid}" data-more="1">Speichern &amp; nächste Karte</button>`}`); },
@@ -662,7 +783,7 @@ const A = {
   rmImg(){ draftImg=''; $('#imgprev').innerHTML=''; },
   saveCard(d){ const front = $('#f_front').value.trim(), back = $('#f_back').value.trim(); if(!front||!back) return toast('Bitte Vorder- und Rückseite ausfüllen');
     let c = d.id && card(d.id); if(!c){ c = {id:uid(), topicId:d.tid, status:'new', created:Date.now()}; S.cards.push(c); }
-    c.front = front; c.back = back; c.img = draftImg; c.imgSide = $('#f_side').value; if($('#f_status')) c.status = $('#f_status').value; save();
+    c.front = front; c.back = back; c.img = draftImg; c.imgSide = $('#f_side').value; if($('#f_status') && $('#f_status').value !== (c.status||'new')){ c.status = $('#f_status').value; c.due = dayStr(); c.lv = c.status==='know' ? 1 : 0; } save();
     if(d.more){ toast('Gespeichert 🌿'); A.editCard({tid:d.tid}); render(); } else { closeSheet(); render(); } },
   delCard(d){ if(!confirm('Karte wirklich löschen?')) return; S.cards = S.cards.filter(c=>c.id!==d.id); save(); closeSheet(); render(); },
 
@@ -689,15 +810,23 @@ const A = {
   selAll(){ S.study.touched = true; S.study.sel = S.study.sel.filter(id=>topic(id)).length ? [] : S.topics.map(t=>t.id); save(); render(); },
   setFilter(d){ S.study.filter = d.k; save(); render(); },
   toggleShuffle(){ S.study.shuffle = !S.study.shuffle; save(); render(); },
-  startStudy(){ startSession(studyPool()); },
-  studySubject(d){ S.study.sel = topicsOf(d.id).map(t=>t.id); S.study.filter='all'; save(); startSession(cardsOfSubject(d.id)); },
-  studyTopic(d){ S.study.sel = [d.id]; S.study.filter='all'; save(); startSession(cardsOfTopic(d.id)); },
+  toggleSprint(){ S.study.sprint = !S.study.sprint; save(); render(); },
+  toggleRequeue(){ S.settings.requeue = !S.settings.requeue; save(); render(); },
+  setGoal(d){ S.study.goal = Number(d.g)||0; save(); render(); },
+  goStudy(){ S.study.sprint = false; if (S.cards.some(isDue)) S.study.filter = 'due'; save(); go('study'); },
+  openStats(){ go('stats'); },
+  startStudy(){ startSession(studyPool(), {sprint:S.study.sprint, goal:S.study.goal}); },
+  /* Für einen Termin lernen: Fach auswählen, kurz vorher gleich den Sprint anbieten */
+  studyExam(d){ const e = S.exams.find(x=>x.id===d.id); if(!e||!subj(e.subjectId)) return toast('Dieser Termin hat kein Fach');
+    S.study.touched = true; S.study.sel = topicsOf(e.subjectId).map(t=>t.id); S.study.sprint = daysUntil(e.date)<=3; if(!S.study.sprint) S.study.filter='all'; save(); closeSheet(); go('study'); },
+  studySubject(d){ S.study.touched = true; S.study.sel = topicsOf(d.id).map(t=>t.id); save(); startSession(cardsOfSubject(d.id)); },
+  studyTopic(d){ S.study.touched = true; S.study.sel = [d.id]; save(); startSession(cardsOfTopic(d.id)); },
   quickHard(){ startSession(S.cards.filter(c=>c.status==='repeat'||c.status==='no')); },
   rate: d => { if(sess.seen) rate(d.s); },
   undo,
   quitStudy(){ if(sess.hist.length){ go('done'); } else go('study'); },
-  againHard(){ startSession(sess.all.map(card).filter(c=>c && (c.status==='repeat'||c.status==='no'))); },
-  againAll(){ startSession(sess.all.map(card).filter(Boolean)); },
+  againHard(){ startSession(sess.all.map(card).filter(c=>c && (c.status==='repeat'||c.status==='no')), {sprint:sess.sprint}); },
+  againAll(){ startSession(sess.all.map(card).filter(Boolean), {sprint:sess.sprint}); },
 
   /* Termine */
   month(d){ const b = route.month ? parseDay(route.month) : new Date(); go('exams', {month: dayStr(new Date(b.getFullYear(), b.getMonth()+Number(d.d), 1))}); },
@@ -707,6 +836,7 @@ const A = {
       <label>Datum</label><input type="date" id="f_date" value="${e?.date||dayStr()}">
       <label>Fach (optional)</label><select id="f_sub"><option value="">kein Fach</option>${S.subjects.map(s=>`<option value="${s.id}" ${e?.subjectId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
       <div style="height:16px"></div><button class="btn block" data-a="saveExam" data-id="${e?.id||''}">Speichern</button>
+      ${e&&examPlan(e)?`<div style="height:8px"></div><button class="btn ghost block" data-a="studyExam" data-id="${e.id}">✨ Für diesen Termin lernen</button>`:''}
       ${e?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delExam" data-id="${e.id}">Termin löschen</button>`:''}`); },
   saveExam(d){ const title = $('#f_name').value.trim(), date = $('#f_date').value; if(!title||!date) return toast('Bitte Name und Datum eingeben');
     let e = d.id && S.exams.find(x=>x.id===d.id); if(!e){ e = {id:uid()}; S.exams.push(e); }
@@ -723,6 +853,7 @@ const A = {
 /* Daten aus einer Export-Datei mit den vorhandenen zusammenführen */
 function mergeData(d){ let added = 0;
   for (const k of ['subjects','topics','cards','exams']) for (const x of (d[k]||[])){ const i = S[k].findIndex(y=>y.id===x.id); if(i>=0) S[k][i] = x; else { S[k].push(x); if(k==='cards') added++; } }
+  for (const [day,l] of Object.entries(d.log||{})) if (!S.log[day] || l.n > S.log[day].n) S.log[day] = l;
   if ((d.streak?.count||0) > S.streak.count && d.streak.last >= S.streak.last) S.streak = d.streak; save(); return added; }
 
 /* Ein Klick irgendwo: wir schauen, welche Aktion (data-a) am Element steht */
@@ -730,6 +861,10 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
 document.addEventListener('input', e => {
   if (e.target.id==='q'){ route.q = e.target.value; const tmp = document.createElement('div'); tmp.innerHTML = PAGES.subjects(); $('#list').innerHTML = tmp.querySelector('#list').innerHTML; }
   if (e.target.id==='imp') updateImportPreview();
+  if (e.target.id==='goalIn'){ const g = Math.max(0, Math.min(999, parseInt(e.target.value)||0)); S.study.goal = g; save();
+    document.querySelectorAll('.goal button').forEach(b=>b.classList.toggle('on', Number(b.dataset.g)===g)); const n = studyPool().length, k = g ? Math.min(g,n) : n;
+    if (n) $('#startBtn').textContent = (S.study.sprint?'🔥 Sprint mit ':'✨ ')+plural(k,'Karte','Karten')+(S.study.sprint?' starten':' lernen'); }
+  if (e.target.id==='f_colorIn'){ $('#f_color').dataset.v = e.target.value; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.remove('on')); }
   if (e.target.id==='name'){ S.name = e.target.value.trim() || 'Sydney'; save(); } });
 document.addEventListener('change', e => {
   if (e.target.id==='f_img' && e.target.files[0]){ const img = new Image(); img.onload = () => { const k = Math.min(1, 1000/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
@@ -741,7 +876,9 @@ document.addEventListener('change', e => {
 /* ---------- Start der App ---------- */
 (async function init(){
   await store.open(); S = await store.get();
-  if (!S){ S = demoState(); save(); } S = Object.assign(emptyState(), S);
+  if (!S){ S = demoState(); save(); }
+  /* Ältere gespeicherte Daten bekommen die neuen Felder dazu */
+  const E = emptyState(); S = Object.assign(E, S); S.settings = Object.assign({requeue:true}, S.settings); S.study = Object.assign({sel:[], filter:'due', shuffle:true, sprint:false, goal:0}, S.study); S.log = S.log || {};
   render();
   if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
