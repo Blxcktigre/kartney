@@ -232,7 +232,7 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 .chips button{min-height:38px;padding:0 13px;border-radius:999px;background:var(--bg2);font-weight:600;font-size:14px}
 .chips button.on{background:var(--accent);color:var(--on-accent)}
 .grade{flex:none;min-width:46px;text-align:center;border-radius:14px;background:var(--know-l);padding:8px 8px;font-weight:800;font-size:17px}
-.madewith{text-align:center;color:var(--muted);font-size:12.5px;margin:26px 0 0}
+.madewith{user-select:none;-webkit-user-select:none;text-align:center;color:var(--muted);font-size:12.5px;margin:26px 0 0}
 input[type=time]{width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;outline:none}
 .days{flex:none;min-width:64px;text-align:center;border-radius:16px;background:var(--bg2);padding:8px 6px;font-size:12px;font-weight:700}
 .days b{display:block;font-size:22px;line-height:1.1}
@@ -509,7 +509,7 @@ function render(){
   if (tm.on && route.name!=='session' && route.name!=='done') stopTimer();   /* Timer läuft nur beim Lernen */
   $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
   document.body.classList.toggle('studying', route.name==='session');
-  $('#app').innerHTML = `<div class="view ${['session','done','more'].includes(route.name)?'narrow':''}">${PAGES[route.name]()}${route.name==='session' ? '' : `<p class="madewith">Gemacht mit ❤️ für ${esc(S.name)}</p>`}</div>`;
+  $('#app').innerHTML = `<div class="view ${['session','done','more'].includes(route.name)?'narrow':''}">${PAGES[route.name]()}${route.name==='session' ? '' : `<p class="madewith" data-a="secret">Gemacht mit ❤️ für ${esc(S.name)}</p>`}</div>`;
   if (route.name==='session') bindCard();
   /* An einem besonderen Tag regnet es beim ersten Öffnen Konfetti */
   if (route.name==='home' && specialsToday().length && S.specialSeen!==dayStr()){ S.specialSeen = dayStr(); save(); setTimeout(confetti, 350); }
@@ -778,8 +778,8 @@ const PAGES = {
         <div class="row"><button class="btn grow" data-a="copyPrompt">Anweisung kopieren</button><button class="btn ghost grow" data-a="importText">Antwort einfügen</button></div></div>
       <div class="row"><button class="btn ghost grow" data-a="openStats">📊 Statistik</button><button class="btn ghost grow" data-a="openBadges">🏅 Abzeichen</button></div>
       <h2>💌 Kleine Extras</h2>
-      <div class="box"><p class="small muted">Zettelchen sind kleine Nachrichten, die nach einer Lernrunde auftauchen. An besonderen Tagen begrüßt Karty dich mit einem eigenen Satz und Konfetti.</p>
-        <div class="row"><button class="btn ghost grow" data-a="editNotes">💌 Zettelchen (${S.notes.length})</button><button class="btn ghost grow" data-a="editSpecials">🎉 Besondere Tage (${S.specials.length})</button></div></div>
+      <div class="box"><p class="small muted">An besonderen Tagen begrüßt Karty dich mit einem eigenen Satz und Konfetti.</p>
+        <button class="btn ghost block" data-a="editSpecials">🎉 Besondere Tage (${S.specials.length})</button></div>
       <h2>💾 Sichern &amp; Übertragen</h2>
       <div class="box"><p class="small muted">Deine Karten liegen nur auf diesem Gerät. Mit „Exportieren“ speicherst du eine Datei. Auf einem anderen Gerät holst du sie mit „Importieren“ wieder rein, zum Beispiel vom Handy auf den Laptop.</p>
         <div class="row"><button class="btn grow" data-a="exportData">Exportieren</button><button class="btn ghost grow" data-a="importData">Importieren</button></div>
@@ -997,7 +997,7 @@ let askYes = null;
 function ask(msg, yesLabel, onYes){ askYes = onYes; sheet(`${sheetHead('Sicher?')}<p>${msg}</p><div style="height:8px"></div><button class="btn danger block" data-a="askYes">${yesLabel}</button><div style="height:8px"></div><button class="btn ghost block" data-a="close">Abbrechen</button>`); }
 const sheetHead = t => `<div class="topbar"><h1 style="font-size:21px">${t}</h1><button class="iconbtn" data-a="close">✕</button></div>`;
 const EMOJIS = ['📘','🌱','🧸','🎨','🧠','💬','⚖️','🩺','🎵','🤸','📖','🧩','🍎','🌈','✏️','🤍'];
-let draftImg = '', draftDraw = '';
+let draftImg = '', draftDraw = '', secretTaps = [];
 /* ----- Zeichnen: ein Blatt, auf dem man mit Finger, Maus oder Stift malen kann ----- */
 const PAPER = '#FFFDF8', PENS = ['#56463B','#6F9368','#C97B6E','#5E88B0','#E0A93B'];
 let pad = {color:PENS[0], size:6, undo:[], blank:true, pen:false};
@@ -1183,7 +1183,8 @@ const A = {
       setTimeout(()=>{ if (route.name==='session' && sess.i===i && sess.pick===d.id) rate('know'); }, 750); }
     else { sess.react = {text:'Das war es leider nicht. Die richtige Antwort ist grün. 🤍', color:['#EBBFB3','#D49A8C']}; render(); } },
   quizNext(){ rate('no'); },
-  /* Zettelchen */
+  /* Zettelchen: Der Zugang ist versteckt. Fünfmal schnell auf die Fußzeile "Gemacht mit ❤️" tippen öffnet ihn. */
+  secret(){ const now = Date.now(); secretTaps = secretTaps.filter(t=>now-t<2500); secretTaps.push(now); if (secretTaps.length>=5){ secretTaps = []; A.editNotes(); } },
   editNotes(){ sheet(`${sheetHead('💌 Zettelchen')}
       <p class="small muted">Kleine Nachrichten, die nach einer Lernrunde auf einem gelben Zettel auftauchen. Jedes Mal wird eines zufällig ausgesucht.</p>
       ${S.notes.map(n=>`<div class="row" style="margin-bottom:8px;align-items:flex-start"><span class="grow" style="white-space:pre-line">${esc(n.text)}</span><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="delNote" data-id="${n.id}" title="Löschen">✕</button></div>`).join('') || '<p class="muted small">Noch kein Zettelchen geschrieben.</p>'}
