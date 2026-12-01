@@ -131,7 +131,7 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 
 /* ===== LERNMODUS ===== */
-.stage{perspective:1400px;height:min(52vh,460px);margin:14px 0 26px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{perspective:1400px;height:min(52vh,460px);margin:14px 0 26px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .swipe{position:absolute;inset:0;transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .3s}
 .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
 .flip.on{transform:rotateY(180deg)}
@@ -483,7 +483,7 @@ const PAGES = {
       <div class="stage" id="stage">${left>1?'<div class="gcard g2"></div>':''}${left>0?'<div class="gcard g1"></div>':''}<div class="swipe" id="swipe">
         <span class="stamp know">Kann ich</span><span class="stamp no">Gar nicht</span><span class="stamp repeat">Nochmal</span>
         <div class="flip ${sess.flipped?'on':''}" id="flip" style="${okColor(s?.color)?`--sc:${s.color}`:''}">
-          <div class="face front"><span class="tag">${esc(s?.emoji||'')} ${esc(s?.name||'')} · ${esc(t?.name||'')}</span><div class="txt"><div>${img('front')}${esc(c.front)}</div></div><span class="hint">Tippen zum Umdrehen</span></div>
+          <div class="face front"><span class="tag">${esc(s?.emoji||'')} ${esc(s?.name||'')} · ${esc(t?.name||'')}</span><div class="txt"><div>${img('front')}${esc(c.front)}</div></div><span class="hint">Tippen zum Umdrehen · Wischen zum Einsortieren</span></div>
           <div class="face back"><span class="tag">Antwort</span><div class="txt" id="backtxt"><div>${img('back')}${fmtBack(c.back)}</div></div><span class="hint">← gar nicht · ↑ nochmal · kann ich →</span></div>
         </div></div></div>
       <div class="rate ${sess.flipped?'':'off'}" id="rate">
@@ -682,22 +682,39 @@ function undo(){ if (sess.busy) return; const h = sess.hist.pop(); if(!h) return
 
 /* Wischen und Tippen auf der Karte */
 function bindCard(){
-  const st = $('#stage'), sw = $('#swipe'); if(!st) return; let sx, sy, dx=0, dy=0, down=false, moved=false;
+  const st = $('#stage'), sw = $('#swipe'); if(!st) return;
+  let sx, sy, dx=0, dy=0, down=false, moved=false, axis='', scrollable=false;
   const stamps = {know:sw.querySelector('.stamp.know'), no:sw.querySelector('.stamp.no'), repeat:sw.querySelector('.stamp.repeat')};
   const reset = () => { sw.style.transition=''; sw.style.transform=''; sw.style.setProperty('--glow','transparent'); sw.style.setProperty('--gw','0px'); Object.values(stamps).forEach(x=>x.style.opacity=0); };
-  st.onpointerdown = e => { const bt = $('#backtxt'); if (sess.flipped && bt && bt.scrollHeight > bt.clientHeight+4 && bt.contains(e.target)) { st.style.touchAction='pan-y'; return; }
-    st.style.touchAction='none'; down=true; moved=false; sx=e.clientX; sy=e.clientY; dx=dy=0; try{st.setPointerCapture(e.pointerId)}catch(_){} };
-  st.onpointermove = e => { if(!down) return; dx=e.clientX-sx; dy=e.clientY-sy; if(Math.abs(dx)+Math.abs(dy)>10) moved=true;
-    if(moved && sess.flipped){ sw.style.transition='none'; sw.style.transform=`translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/22}deg)`;
-      stamps.know.style.opacity = Math.max(0,Math.min(1,dx/90)); stamps.no.style.opacity = Math.max(0,Math.min(1,-dx/90));
-      stamps.repeat.style.opacity = Math.abs(dx)<60 ? Math.max(0,Math.min(1,-dy/90)) : 0;
-      /* farbiges Leuchten je nach Richtung */
-      const dir = dx>30 ? 'know' : dx<-30 ? 'no' : dy<-30 ? 'repeat' : '';
-      sw.style.setProperty('--glow', dir ? `var(--${dir})` : 'transparent'); sw.style.setProperty('--gw', dir ? '4px' : '0px'); } };
-  st.onpointerup = st.onpointercancel = e => { if(!down) return; down=false;
-    if(!moved){ if(e.type==='pointerup') flip(); return; }
-    if(!sess.flipped){ reset(); return; }
-    if(dx>90) rate('know'); else if(dx<-90) rate('no'); else if(dy<-90) rate('repeat'); else reset(); };
+  const start = (x, y, target) => { const bt = $('#backtxt');
+    /* Ist der Antworttext länger als die Karte, darf man ihn hoch und runter schieben */
+    scrollable = !!(sess.flipped && bt && bt.scrollHeight > bt.clientHeight+4 && bt.contains(target));
+    down=true; moved=false; axis=''; sx=x; sy=y; dx=dy=0; };
+  /* gibt true zurück, wenn die Karte die Bewegung selbst übernimmt */
+  const move = (x, y) => { if(!down) return false; dx=x-sx; dy=y-sy;
+    if(!moved && Math.abs(dx)+Math.abs(dy)>8){ moved=true; axis = Math.abs(dx)>=Math.abs(dy) ? 'x' : 'y'; }
+    if(scrollable && axis!=='x') return false;
+    if(!moved) return true;
+    sw.style.transition='none'; sw.style.transform=`translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/22}deg)`;
+    stamps.know.style.opacity = Math.max(0,Math.min(1,dx/80)); stamps.no.style.opacity = Math.max(0,Math.min(1,-dx/80));
+    stamps.repeat.style.opacity = Math.abs(dx)<50 ? Math.max(0,Math.min(1,-dy/80)) : 0;
+    /* farbiges Leuchten je nach Richtung */
+    const dir = dx>30 ? 'know' : dx<-30 ? 'no' : dy<-30 ? 'repeat' : '';
+    sw.style.setProperty('--glow', dir ? `var(--${dir})` : 'transparent'); sw.style.setProperty('--gw', dir ? '4px' : '0px');
+    return true; };
+  const end = () => { if(!down) return; down=false;
+    if(!moved){ flip(); return; }
+    if(scrollable && axis!=='x'){ reset(); return; }
+    if(dx>70) rate('know'); else if(dx<-70) rate('no'); else if(dy<-80) rate('repeat'); else reset(); };
+  /* Finger (Handy): eigene Touch-Ereignisse, das ist auf dem iPhone am zuverlässigsten */
+  st.addEventListener('touchstart', e => { const t = e.touches[0]; start(t.clientX, t.clientY, e.target); }, {passive:true});
+  st.addEventListener('touchmove', e => { const t = e.touches[0]; if (move(t.clientX, t.clientY) && e.cancelable) e.preventDefault(); }, {passive:false});
+  st.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); end(); });
+  st.addEventListener('touchcancel', () => { down=false; reset(); });
+  /* Maus (Laptop) */
+  st.onpointerdown = e => { if(e.pointerType!=='mouse') return; start(e.clientX, e.clientY, e.target); try{st.setPointerCapture(e.pointerId)}catch(_){} };
+  st.onpointermove = e => { if(e.pointerType==='mouse') move(e.clientX, e.clientY); };
+  st.onpointerup = e => { if(e.pointerType==='mouse') end(); };
 }
 /* Tastatur am Laptop: Leertaste dreht um, Pfeiltasten sortieren ein */
 document.addEventListener('keydown', e => { if(route.name!=='session' || $('#sheet').classList.contains('on')) return;
@@ -732,6 +749,11 @@ function findOrCreate(subjectName, topicName){
   if(!t){ t = {id:uid(), subjectId:s.id, name:topicName}; S.topics.push(t); }
   return t;
 }
+let imp = {cards:[], text:'', tid:''};
+/* Was in den Feldern der Prüf-Ansicht steht, zurück in die Entwürfe schreiben */
+function syncDraft(){ const f = document.querySelectorAll('.d_front'), b = document.querySelectorAll('.d_back');
+  imp.cards.forEach((c,i)=>{ if(f[i]){ c.front = f[i].value.trim(); c.back = b[i].value.trim(); } });
+  const su = $('#i_sub'), to = $('#i_top'); if(su && to) imp.cards.forEach(c=>{ c.subject = su.value.trim() || 'Unsortiert'; c.topic = to.value.trim() || 'Allgemein'; }); }
 function importCtx(){ const tid = $('#imp')?.dataset.tid, t = tid && topic(tid); return t ? {subject:subj(t.subjectId).name, topic:t.name} : {}; }
 function updateImportPreview(){ const el = $('#imp'); if(!el) return; const cs = parseCards(el.value, importCtx());
   $('#impInfo').innerHTML = cs.length ? `<b>${plural(cs.length,'Karte','Karten')} erkannt.</b> Erste Karte: „${esc(cs[0].front.slice(0,60))}“` : 'Noch keine Karte erkannt.';
@@ -798,9 +820,31 @@ const A = {
       <p class="small muted">${t?`Die Karten kommen ins Thema „${esc(t.name)}“. `:'Stehen im Text „Fach:“ und „Thema:“, wird alles automatisch einsortiert. '}Pro Karte ein Block: erste Zeile ist die Vorderseite, der Rest die Rückseite. Trenne Karten mit einer Leerzeile oder mit <b>---</b>.</p>
       <textarea id="imp" data-tid="${d.tid||''}" rows="10" style="min-height:200px" placeholder="F: Was ist Partizipation?&#10;A:&#10;- Kinder werden beteiligt&#10;- Ihre Meinung zählt&#10;---&#10;F: Nächste Frage …" autofocus></textarea>
       <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="pasteClip">📋 Einfügen</button><span class="small muted grow" id="impInfo">Noch keine Karte erkannt.</span></div>
-      <div style="height:12px"></div><button class="btn block" id="impBtn" data-a="doImport" disabled>Karten anlegen</button>`); },
+      <div style="height:12px"></div><button class="btn block" id="impBtn" data-a="doImport" disabled>Weiter: Karten prüfen</button>`); },
   async pasteClip(){ try{ $('#imp').value = await navigator.clipboard.readText(); updateImportPreview(); }catch(e){ toast('Bitte lange ins Feld tippen und „Einfügen“ wählen'); } },
-  doImport(){ const cs = parseCards($('#imp').value, importCtx()); if(!cs.length) return; let last;
+  /* Schritt 2: Die erkannten Karten ansehen, ändern oder entfernen, bevor sie angelegt werden */
+  doImport(){ const cs = parseCards($('#imp').value, importCtx()); if(!cs.length) return;
+    imp = {cards:cs, text:$('#imp').value, tid:$('#imp').dataset.tid||''}; A.reviewImport(); },
+  reviewImport(){ const cs = imp.cards, same = cs.every(c=>c.subject===cs[0].subject && c.topic===cs[0].topic);
+    sheet(`${sheetHead('Karten prüfen')}
+      <p class="small muted">Lies kurz drüber. Du kannst jede Karte ändern oder mit ✕ entfernen, bevor sie angelegt wird.</p>
+      ${same ? `<div class="row"><div class="grow"><label style="margin-top:0">Fach</label><input type="text" id="i_sub" value="${esc(cs[0].subject||'Unsortiert')}" maxlength="50"></div>
+        <div class="grow"><label style="margin-top:0">Thema</label><input type="text" id="i_top" value="${esc(cs[0].topic||'Allgemein')}" maxlength="60"></div></div><div style="height:12px"></div>` : ''}
+      ${cs.map((c,i)=>`<div class="box"><div class="row"><span class="chip">${i+1}</span><span class="muted small grow">${same?'':esc(c.subject||'Unsortiert')+' › '+esc(c.topic||'Allgemein')}</span>
+        <button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="rmDraft" data-i="${i}" title="Karte entfernen">✕</button></div>
+        <label>Vorderseite</label><textarea class="d_front" rows="2" style="min-height:56px">${esc(c.front)}</textarea>
+        <label>Rückseite</label><textarea class="d_back" rows="4">${esc(c.back)}</textarea></div>`).join('')}
+      <button class="btn block" data-a="saveDraft">${plural(cs.length,'Karte','Karten')} anlegen</button>
+      <div style="height:8px"></div><button class="btn ghost block" data-a="backToText">Zurück zum Text</button>`); },
+  rmDraft(d){ syncDraft(); imp.cards.splice(Number(d.i),1); if(imp.cards.length) A.reviewImport(); else A.backToText(); },
+  /* Zurück zum Text: Die geänderten Karten werden wieder als Text aufgeschrieben, damit nichts verloren geht */
+  backToText(){ syncDraft(); let out = '', ps = '', pt = '';
+    if (imp.cards.length) for (const c of imp.cards){ if (out && c.subject===ps && c.topic===pt) out += '---\n';
+      if (c.subject!==ps){ out += `${out?'\n':''}Fach: ${c.subject||'Unsortiert'}\n`; ps = c.subject; pt = null; }
+      if (c.topic!==pt){ out += `Thema: ${c.topic||'Allgemein'}\n\n`; pt = c.topic; }
+      out += `F: ${c.front}\nA:\n${c.back}\n`; } else out = imp.text;
+    A.importText({tid:imp.tid}); $('#imp').value = out.trim(); updateImportPreview(); },
+  saveDraft(){ syncDraft(); const cs = imp.cards.filter(c=>c.front && c.back); if(!cs.length) return toast('Keine Karte ausgefüllt'); let last;
     for(const x of cs){ const t = findOrCreate(x.subject||'Unsortiert', x.topic||'Allgemein'); last = t;
       S.cards.push({id:uid(), topicId:t.id, front:x.front, back:x.back, status:'new', img:'', imgSide:'back', created:Date.now()}); }
     save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); },
