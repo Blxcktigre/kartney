@@ -17,7 +17,7 @@
 function applyTheme(mode){
   const dark = mode==='dark' || (mode!=='light' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = dark ? '#272120' : '#F5EFE6';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#272120' : '#F5EFE6';
 }
 let THEME = 'auto'; try{ THEME = localStorage.getItem('kartney-theme') || 'auto'; }catch(e){}
 applyTheme(THEME);
@@ -64,7 +64,8 @@ p{margin:0 0 10px}
 .muted{color:var(--muted)} .small{font-size:13.5px} .center{text-align:center}
 
 #app{max-width:720px;margin:0 auto;min-height:100%;
-  padding:calc(18px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+  padding-block:calc(18px + env(safe-area-inset-top, 0px)) calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
 .view{animation:fadeUp .28s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
@@ -717,6 +718,9 @@ function confetti(){
 function sheet(html){ $('#panel').innerHTML = html; $('#sheet').classList.add('on'); const f = $('#panel [autofocus]'); if(f && innerWidth>760) f.focus(); }
 function closeSheet(){ $('#sheet').classList.remove('on'); $('#panel').innerHTML=''; }
 $('#sheet').addEventListener('pointerdown', e => { if(e.target.id==='sheet') closeSheet(); });
+/* Eigene Sicherheitsfrage statt des Browser-Fensters: sieht schöner aus und funktioniert überall */
+let askYes = null;
+function ask(msg, yesLabel, onYes){ askYes = onYes; sheet(`${sheetHead('Sicher?')}<p>${msg}</p><div style="height:8px"></div><button class="btn danger block" data-a="askYes">${yesLabel}</button><div style="height:8px"></div><button class="btn ghost block" data-a="close">Abbrechen</button>`); }
 const sheetHead = t => `<div class="topbar"><h1 style="font-size:21px">${t}</h1><button class="iconbtn" data-a="close">✕</button></div>`;
 const EMOJIS = ['📘','🌱','🧸','🎨','🧠','💬','⚖️','🩺','🎵','🤸','📖','🧩','🍎','🌈','✏️','🤍'];
 let draftImg = '';
@@ -737,6 +741,7 @@ const A = {
   tab: d => go(d.k),
   setTheme(d){ THEME = d.k; try{ localStorage.setItem('kartney-theme', THEME); }catch(e){} applyTheme(THEME); render(); },
   close: closeSheet,
+  askYes(){ const f = askYes; askYes = null; closeSheet(); if (f) f(); },
   openSubject: d => go('subject', {id:d.id}),
   openTopic: d => go('topic', {id:d.id}),
 
@@ -752,9 +757,9 @@ const A = {
   pickColor(d, el){ $('#f_color').dataset.v = d.c; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
   saveSubject(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
     let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; s.color = okColor($('#f_color').dataset.v); delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); },
-  delSubject(d){ const n = cardsOfSubject(d.id).length; if(!confirm(`Fach wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`)) return;
+  delSubject(d){ const n = cardsOfSubject(d.id).length; ask(`Fach wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`, 'Fach löschen', () => {
     const tids = new Set(topicsOf(d.id).map(t=>t.id)); S.cards = S.cards.filter(c=>!tids.has(c.topicId)); S.topics = S.topics.filter(t=>t.subjectId!==d.id); S.subjects = S.subjects.filter(s=>s.id!==d.id);
-    S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); closeSheet(); go('subjects'); },
+    S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); go('subjects'); }); },
 
   /* Thema anlegen / bearbeiten */
   editTopic(d){ const t = d.id && topic(d.id);
@@ -763,8 +768,8 @@ const A = {
       ${t?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delTopic" data-id="${t.id}">Thema löschen</button>`:''}`); },
   saveTopic(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
     let t = d.id && topic(d.id); if(!t){ t = {id:uid(), subjectId:d.sid}; S.topics.push(t); } t.name = name; save(); closeSheet(); go('topic',{id:t.id}); },
-  delTopic(d){ const t = topic(d.id), n = cardsOfTopic(d.id).length; if(!confirm(`Thema wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`)) return;
-    S.cards = S.cards.filter(c=>c.topicId!==d.id); S.topics = S.topics.filter(x=>x.id!==d.id); save(); closeSheet(); go('subject',{id:t.subjectId}); },
+  delTopic(d){ const t = topic(d.id), n = cardsOfTopic(d.id).length; ask(`Thema wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`, 'Thema löschen', () => {
+    S.cards = S.cards.filter(c=>c.topicId!==d.id); S.topics = S.topics.filter(x=>x.id!==d.id); save(); go('subject',{id:t.subjectId}); }); },
 
   /* Karte anlegen / bearbeiten */
   editCard(d){ const c = d.id && card(d.id); draftImg = c?.img || '';
@@ -785,7 +790,7 @@ const A = {
     let c = d.id && card(d.id); if(!c){ c = {id:uid(), topicId:d.tid, status:'new', created:Date.now()}; S.cards.push(c); }
     c.front = front; c.back = back; c.img = draftImg; c.imgSide = $('#f_side').value; if($('#f_status') && $('#f_status').value !== (c.status||'new')){ c.status = $('#f_status').value; c.due = dayStr(); c.lv = c.status==='know' ? 1 : 0; } save();
     if(d.more){ toast('Gespeichert 🌿'); A.editCard({tid:d.tid}); render(); } else { closeSheet(); render(); } },
-  delCard(d){ if(!confirm('Karte wirklich löschen?')) return; S.cards = S.cards.filter(c=>c.id!==d.id); save(); closeSheet(); render(); },
+  delCard(d){ ask('Karte wirklich löschen?', 'Karte löschen', () => { S.cards = S.cards.filter(c=>c.id!==d.id); save(); render(); }); },
 
   /* Karten aus Text */
   importText(d){ const t = d.tid && topic(d.tid);
@@ -847,7 +852,7 @@ const A = {
   exportData(){ const blob = new Blob([JSON.stringify({app:'kartney', version:1, exported:new Date().toISOString(), data:S})], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `kartney-${dayStr()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); toast('Datei gespeichert 💾'); },
   importData(){ $('#file').click(); },
-  wipe(){ if(!confirm('Wirklich ALLE Fächer, Karten und Termine löschen? Das kann man nicht rückgängig machen.')) return; const name = S.name; S = emptyState(); S.name = name; save(); go('home'); toast('Alles gelöscht'); }
+  wipe(){ ask('Wirklich ALLE Fächer, Karten und Termine löschen? Das kann man nicht rückgängig machen.', 'Alles löschen', () => { const name = S.name; S = emptyState(); S.name = name; save(); go('home'); toast('Alles gelöscht'); }); }
 };
 
 /* Daten aus einer Export-Datei mit den vorhandenen zusammenführen */
