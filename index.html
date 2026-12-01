@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartney</title>
+<meta name="theme-color" content="#F5EFE6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kartney">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<script>
+/* Hell oder dunkel? Das wird ganz am Anfang entschieden, damit die Seite nicht erst hell aufblitzt. */
+function applyTheme(mode){
+  const dark = mode==='dark' || (mode!=='light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#272120' : '#F5EFE6';
+}
+let THEME = 'auto'; try{ THEME = localStorage.getItem('kartney-theme') || 'auto'; }catch(e){}
+applyTheme(THEME);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(THEME));
+</script>
+<style>
+/* ===== FARBEN & GRUNDLAGEN =====
+   Alle Farben stehen hier oben als Variablen. Wer eine Farbe ändern will,
+   ändert sie nur an dieser einen Stelle. */
+:root{
+  --bg:#F5EFE6; --bg2:#EDE4D6; --card:#FFFBF5; --line:#E4D9C8;
+  --text:#56463B; --muted:#9A8878;
+  --accent:#8FAE88; --accent-d:#6F9368; --accent-l:#DCE8D6;
+  --blush:#EBBFB3; --brown:#B79A7E;
+  --know:#9CC39A; --repeat:#EBCB85; --no:#E5A59B; --new:#DDD2C2;
+  --cham:#A9C99F; --cham-d:#7FA877;
+  --know-l:#DCEBD9; --repeat-l:#F8EBC8; --no-l:#F7DCD6; --danger-t:#A6574A;
+  --face:#FFFDF9; --face-b:#fff; --nav:rgba(255,251,245,.94); --on-accent:#fff;
+  --r:22px; --shadow:0 6px 20px rgba(120,95,70,.10);
+}
+/* ===== DUNKELMODUS =====
+   Hier bekommen dieselben Variablen einfach dunkle Werte. Der Rest der App
+   muss nichts davon wissen, weil überall nur die Variablen benutzt werden. */
+:root[data-theme=dark]{
+  --bg:#272120; --bg2:#372F2B; --card:#322A26; --line:#4B4038;
+  --text:#F1E7DB; --muted:#AC9B8B;
+  --accent:#8FAE88; --accent-d:#A3C09C; --accent-l:#3D4A39;
+  --know:#86AD84; --repeat:#CFAF68; --no:#C98A7F; --new:#54483F;
+  --know-l:#35443A; --repeat-l:#4B4130; --no-l:#503733; --danger-t:#F0B4A8;
+  --face:#3A312C; --face-b:#4B4038; --nav:rgba(39,33,32,.92); --on-accent:#1F281D;
+  --shadow:0 6px 20px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Quicksand",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;line-height:1.45;overscroll-behavior-y:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.3px}
+h2{font-size:18px;margin:22px 0 10px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:13.5px} .center{text-align:center}
+
+#app{max-width:720px;margin:0 auto;min-height:100%;
+  padding:calc(18px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.view{animation:fadeUp .28s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== BAUSTEINE ===== */
+.box{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;
+  border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700;transition:transform .12s,background .15s}
+.btn:active{transform:scale(.96)}
+.btn:hover{background:var(--accent-d)}
+.btn.ghost{background:var(--bg2);color:var(--text)} .btn.ghost:hover{background:var(--line)}
+.btn.danger{background:var(--no-l);color:var(--danger-t)} .btn.block{display:flex;width:100%}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14.5px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.iconbtn{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);
+  display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.iconbtn:active{transform:scale(.94)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--bg2);font-size:13.5px;font-weight:600}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.topbar h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+
+input[type=text],input[type=date],input[type=search],textarea,select{
+  width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:90px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+
+/* Fortschrittsbalken aus drei Farben */
+.bar{display:flex;height:10px;border-radius:999px;background:var(--new);overflow:hidden}
+.bar i{display:block;height:100%;transition:width .5s ease}
+.bar .k{background:var(--know)} .bar .r{background:var(--repeat)} .bar .n{background:var(--no)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;flex:none}
+.dot.know{background:var(--know)} .dot.repeat{background:var(--repeat)} .dot.no{background:var(--no)} .dot.new{background:var(--new)}
+
+.tile{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.tile .emoji{width:48px;height:48px;border-radius:16px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.tile b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{color:var(--muted);font-size:20px}
+.cardrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:12px 2px;border-bottom:1px solid var(--line)}
+.cardrow:last-child{border-bottom:0}
+.cardrow .dot{margin-top:7px}
+.cardrow .b{color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.empty{text-align:center;padding:26px 10px;color:var(--muted)}
+
+/* ===== NAVIGATION UNTEN ===== */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--nav);backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav .in{max-width:720px;margin:0 auto;display:flex}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:16px;font-size:11.5px;font-weight:700;color:var(--muted)}
+nav button span{font-size:21px;filter:grayscale(.6);transition:transform .2s}
+nav button.on{color:var(--accent-d)} nav button.on span{filter:none;transform:translateY(-2px) scale(1.12)}
+body.studying nav{display:none} body.studying #app{padding-bottom:20px}
+
+/* ===== MASKOTTCHEN ===== */
+.mascot{display:flex;align-items:flex-end;gap:6px;margin:6px 0 14px}
+.mascot svg{width:112px;height:94px;flex:none;animation:bob 3.4s ease-in-out infinite}
+.mascot.big svg{width:160px;height:134px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-1.5deg)}}
+.bubble{position:relative;background:var(--card);border-radius:20px 20px 20px 6px;padding:11px 14px;box-shadow:var(--shadow);font-weight:600;margin-bottom:26px}
+.cham-eye{animation:blink 5s infinite;transform-origin:90px 48px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+/* ===== LERNMODUS ===== */
+.stage{perspective:1400px;height:min(58vh,480px);margin:14px 0;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.swipe{position:absolute;inset:0;transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .3s}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+.flip.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);
+  border-radius:28px;box-shadow:0 12px 34px rgba(120,95,70,.16);padding:22px;display:flex;flex-direction:column;overflow:hidden;border:3px solid var(--face-b)}
+.face.back{transform:rotateY(180deg);background:var(--face)}
+.face .tag{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.face .txt{flex:1;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;min-height:0}
+.face.front .txt{text-align:center;font-size:24px;font-weight:700}
+.face.back .txt{font-size:18px;justify-content:flex-start;padding-top:10px}
+.face .txt>div{margin:auto 0}
+.face img{max-width:100%;max-height:45%;object-fit:contain;border-radius:14px;margin:8px auto;display:block}
+.face ul{margin:0;padding-left:22px} .face li{margin:6px 0}
+.face .hint{font-size:13px;color:var(--muted);text-align:center}
+.stamp{position:absolute;top:22px;padding:6px 14px;border-radius:12px;font-weight:800;color:#fff;opacity:0;z-index:3;pointer-events:none}
+.stamp.know{right:18px;background:var(--know);transform:rotate(8deg)}
+.stamp.no{left:18px;background:var(--no);transform:rotate(-8deg)}
+.stamp.repeat{left:50%;transform:translateX(-50%);background:var(--repeat)}
+.rate{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rate button{min-height:64px;border-radius:20px;font-weight:700;font-size:14px;line-height:1.2;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s,opacity .2s}
+.rate button span{font-size:20px}
+.rate button:active{transform:scale(.94)}
+.rate .no{background:var(--no-l)} .rate .repeat{background:var(--repeat-l)} .rate .know{background:var(--know-l)}
+.rate.off button{opacity:.4;pointer-events:none}
+.check{display:flex;align-items:center;gap:10px;padding:10px 4px;width:100%;text-align:left}
+.check .cb{width:26px;height:26px;border-radius:9px;border:2px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--on-accent);font-size:15px;flex:none;transition:.15s}
+.check.on .cb{background:var(--accent);border-color:var(--accent)}
+.check.half .cb{background:var(--accent-l);border-color:var(--accent);color:var(--accent-d)}
+.check.sub{padding-left:38px}
+.seg{display:flex;background:var(--bg2);border-radius:999px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;border-radius:999px;font-weight:700;font-size:14px;padding:0 6px}
+.seg button.on{background:var(--card);box-shadow:var(--shadow)}
+.stats3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
+.stats3 div{border-radius:18px;padding:12px 6px;text-align:center;font-size:13px;font-weight:700}
+.stats3 b{display:block;font-size:26px}
+
+/* ===== KALENDER ===== */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
+.cal .d{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.cal .d.today{background:var(--accent-l);color:var(--accent-d)}
+.cal .d.has::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--no);margin-top:1px}
+.cal .d.out{visibility:hidden}
+.days{flex:none;min-width:64px;text-align:center;border-radius:16px;background:var(--bg2);padding:8px 6px;font-size:12px;font-weight:700}
+.days b{display:block;font-size:22px;line-height:1.1}
+.days.soon{background:var(--no-l)}
+
+/* ===== FENSTER VON UNTEN (Sheet) ===== */
+#sheet{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(86,70,59,.35)}
+#sheet.on{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+#sheet .panel{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow-y:auto;border-radius:28px 28px 0 0;
+  padding:18px 16px calc(22px + env(safe-area-inset-bottom));animation:slideUp .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes slideUp{from{transform:translateY(40px);opacity:.5}}
+@media(min-width:760px){#sheet{align-items:center}#sheet .panel{border-radius:28px}}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--text);color:var(--bg);
+  padding:10px 18px;border-radius:999px;font-weight:600;font-size:14.5px;opacity:0;pointer-events:none;transition:.3s;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+pre.prompt{white-space:pre-wrap;background:var(--bg2);border-radius:16px;padding:12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:220px;overflow:auto;margin:8px 0}
+.thumb{max-width:120px;max-height:90px;border-radius:12px;display:block;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty">Kartney lädt …</div></div>
+<nav><div class="in" id="nav"></div></nav>
+<div id="sheet"><div class="panel" id="panel"></div></div>
+<div id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* =====================================================================
+   KARTNEY – Karteikarten-App für Sydney
+   Aufbau dieser Datei:
+   1. Hilfsfunktionen      4. Seiten (Start, Fächer, Lernen, Termine, Mehr)
+   2. Speicher             5. Lernmodus
+   3. Daten & Rechnen      6. Aktionen (was bei Klicks passiert)
+   ===================================================================== */
+
+/* ---------- 1. Hilfsfunktionen ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const dayStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const parseDay = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const daysUntil = s => Math.round((parseDay(s) - parseDay(dayStr())) / 86400000);
+const fmtDate = s => parseDay(s).toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'long'});
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* Text der Rückseite hübsch machen: Zeilen mit "- " werden zu Stichpunkten */
+function fmtBack(text){
+  const lines = String(text||'').split('\n'); let html='', list=false;
+  for (const raw of lines){
+    const l = raw.trim(); const m = l.match(/^[-•*–]\s+(.*)$/);
+    if (m){ if(!list){html+='<ul>';list=true;} html+='<li>'+esc(m[1])+'</li>'; }
+    else { if(list){html+='</ul>';list=false;} if(l) html+='<p>'+esc(l)+'</p>'; }
+  }
+  if(list) html+='</ul>'; return html;
+}
+
+/* ---------- 2. Speicher ----------
+   Die Daten liegen in "IndexedDB", einer kleinen Datenbank im Browser.
+   Sie bleiben auf dem Gerät und gehen nicht ins Internet. */
+const store = {
+  db:null,
+  open(){ return new Promise(res => { try{
+      const r = indexedDB.open('kartney', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => res();
+    }catch(e){ res(); } }); },
+  get(){ return new Promise(res => {
+      if(!this.db){ try{ return res(JSON.parse(localStorage.getItem('kartney')||'null')); }catch(e){ return res(null);} }
+      const r = this.db.transaction('kv').objectStore('kv').get('state');
+      r.onsuccess = () => res(r.result || null); r.onerror = () => res(null);
+    }); },
+  set(v){ if(!this.db){ try{ localStorage.setItem('kartney', JSON.stringify(v)); }catch(e){} return; }
+      this.db.transaction('kv','readwrite').objectStore('kv').put(v,'state'); }
+};
+let S;                       // S = der ganze Zustand der App (alle Fächer, Karten, Termine …)
+let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>store.set(S), 150); }
+
+function emptyState(){ return {v:1, name:'Sydney', subjects:[], topics:[], cards:[], exams:[],
+  streak:{last:'', count:0, best:0}, reviewed:0, study:{sel:[], filter:'all', shuffle:true}}; }
+
+function demoState(){
+  /* feste Kennungen, damit das Beispiel beim Übertragen zwischen Geräten nicht doppelt entsteht */
+  const s = emptyState(); const sub = {id:'demo-fach', name:'Beispiel-Fach', emoji:'🌱', demo:true}; s.subjects.push(sub);
+  const t1 = {id:'demo-t1', subjectId:sub.id, name:'Bindung'}, t2 = {id:'demo-t2', subjectId:sub.id, name:'Kita-Alltag'}; s.topics.push(t1,t2);
+  let k = 0; const c = (t,f,b) => s.cards.push({id:'demo-c'+(++k), topicId:t.id, front:f, back:b, status:'new', img:'', imgSide:'back', created:Date.now()});
+  c(t1,'Wer gilt als Begründer der Bindungstheorie?','- John Bowlby\n- Mary Ainsworth hat sie weiterentwickelt');
+  c(t1,'Was ist eine „sichere Basis“?','- Eine vertraute Bezugsperson\n- Von dort aus erkundet das Kind die Welt\n- Bei Angst kehrt es zu ihr zurück');
+  c(t2,'Partizipation','- Kinder werden an Entscheidungen beteiligt\n- Ihre Meinung wird gehört und ernst genommen');
+  c(t2,'Was bedeutet Eingewöhnung?','- Das Kind gewöhnt sich schrittweise an die Kita\n- Eine Bezugsperson begleitet es am Anfang');
+  return s;
+}
+
+/* ---------- 3. Daten & Rechnen ---------- */
+const subj = id => S.subjects.find(x=>x.id===id);
+const topic = id => S.topics.find(x=>x.id===id);
+const card = id => S.cards.find(x=>x.id===id);
+const topicsOf = sid => S.topics.filter(t=>t.subjectId===sid);
+const cardsOfTopic = tid => S.cards.filter(c=>c.topicId===tid);
+const cardsOfSubject = sid => { const ids = new Set(topicsOf(sid).map(t=>t.id)); return S.cards.filter(c=>ids.has(c.topicId)); };
+function count(cards){ const r={know:0,repeat:0,no:0,new:0,total:cards.length}; for(const c of cards) r[c.status||'new']++; return r; }
+function barHtml(n){ const p = x => n.total ? (x/n.total*100) : 0;
+  return `<div class="bar"><i class="k" style="width:${p(n.know)}%"></i><i class="r" style="width:${p(n.repeat)}%"></i><i class="n" style="width:${p(n.no)}%"></i></div>`; }
+const plural = (n, one, many) => n + ' ' + (n===1 ? one : many);
+const STATUS = {know:'Kann ich', repeat:'Nochmal wiederholen', no:'Kann ich gar nicht', new:'Neu'};
+
+/* Das Chamäleon. Die Farbe kommt aus einer Variable, deshalb kann es die Farbe wechseln. */
+function chameleon(color){
+  const st = color ? `style="--cham:${color[0]};--cham-d:${color[1]}"` : '';
+  return `<svg viewBox="0 0 124 104" ${st} aria-hidden="true">
+    <path d="M6 88 Q62 80 118 88" fill="none" stroke="#B79A7E" stroke-width="6" stroke-linecap="round"/>
+    <path d="M104 86 q8 -12 14 -6 q-4 8 -14 6z" fill="#A9C99F"/>
+    <path d="M34 66 Q12 70 12 52 Q12 38 25 38 Q35 38 35 48 Q35 55 28 55 Q23 55 24 50" fill="none" stroke="var(--cham)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M46 74 v10 M66 76 v8" stroke="var(--cham-d)" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="57" cy="60" rx="29" ry="19" fill="var(--cham)"/>
+    <path d="M74 42 Q84 20 100 40 Z" fill="var(--cham-d)"/>
+    <ellipse cx="88" cy="52" rx="19" ry="16" fill="var(--cham)"/>
+    <circle cx="45" cy="55" r="3" fill="#fff" opacity=".45"/><circle cx="57" cy="50" r="3.6" fill="#fff" opacity=".45"/><circle cx="66" cy="60" r="2.6" fill="#fff" opacity=".45"/><circle cx="52" cy="66" r="2.4" fill="#fff" opacity=".45"/>
+    <g class="cham-eye"><circle cx="90" cy="48" r="8.5" fill="#F4F8EF"/><circle cx="91.5" cy="48" r="4.6" fill="#56463B"/><circle cx="93" cy="46.3" r="1.6" fill="#fff"/></g>
+    <ellipse cx="80" cy="60" rx="4.2" ry="2.6" fill="#EBBFB3" opacity=".9"/>
+    <path d="M93 61 Q99 65 104 59" fill="none" stroke="#56463B" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`;
+}
+const mascot = (msg, cls='', color) => `<div class="mascot ${cls}">${chameleon(color)}<div class="bubble">${msg}</div></div>`;
+
+/* ---------- 4. Seiten ---------- */
+let route = {name:'home'};
+const TABS = [['home','🏡','Start'],['subjects','📚','Fächer'],['study','✨','Lernen'],['exams','📅','Termine'],['more','🌿','Mehr']];
+function go(name, p={}){ route = {name, ...p}; render(); window.scrollTo(0,0); }
+function render(){
+  const tab = {subject:'subjects', topic:'subjects', session:'study', done:'study'}[route.name] || route.name;
+  $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
+  document.body.classList.toggle('studying', route.name==='session');
+  $('#app').innerHTML = `<div class="view">${PAGES[route.name]()}</div>`;
+  if (route.name==='session') bindCard();
+}
+
+const PAGES = {
+  /* --- Startseite --- */
+  home(){
+    const n = count(S.cards), hard = n.repeat + n.no, h = new Date().getHours();
+    const hello = h<11 ? 'Guten Morgen' : h<18 ? 'Hallo' : 'Guten Abend';
+    const up = S.exams.filter(e=>daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+    let msg;
+    if (!S.cards.length) msg = 'Ich bin Karty! Leg dein erstes Fach an, dann lernen wir zusammen. 🌿';
+    else if (up[0] && daysUntil(up[0].date)<=3) msg = `${esc(up[0].title)} ist ${daysUntil(up[0].date)===0?'heute':daysUntil(up[0].date)===1?'morgen':'in '+daysUntil(up[0].date)+' Tagen'}. Du schaffst das! 💪`;
+    else if (S.streak.last===dayStr()) msg = pick(['Du hast heute schon gelernt. Ich bin stolz auf dich! 💚','Fleißig, fleißig! Noch eine Runde?','Heute schon geschafft. Du bist toll! 🌸']);
+    else if (S.streak.count>1 && daysUntil(S.streak.last)===-1) msg = `${S.streak.count} Tage am Stück! Machen wir heute weiter? 🔥`;
+    else msg = pick(['Schön, dass du da bist! Eine kleine Runde?','Bereit für ein paar Kärtchen? 🌿','Ich hab die Karten schon gemischt!']);
+    const streakAlive = S.streak.last===dayStr() || daysUntil(S.streak.last||'2000-01-01')===-1;
+    return `<p class="muted" style="margin:0">${hello},</p><h1>${esc(S.name)} 🤍</h1>
+      ${mascot(msg)}
+      <div class="box"><div class="row"><div class="grow"><b>Dein Fortschritt</b><div class="muted small">${n.know} von ${plural(n.total,'Karte','Karten')} kannst du schon</div></div>
+        <span class="chip">🔥 ${streakAlive?S.streak.count:0} ${(streakAlive?S.streak.count:0)===1?'Tag':'Tage'}</span></div>
+        <div style="margin-top:12px">${barHtml(n)}</div>
+        <div class="legend"><span><i class="dot know"></i>${n.know} kann ich</span><span><i class="dot repeat"></i>${n.repeat} wiederholen</span><span><i class="dot no"></i>${n.no} gar nicht</span><span><i class="dot new"></i>${n.new} neu</span></div></div>
+      <button class="btn block" data-a="tab" data-k="study">✨ Jetzt lernen</button>
+      ${hard?`<button class="btn ghost block" style="margin-top:8px" data-a="quickHard">Nur die ${plural(hard,'schwere Karte','schweren Karten')} üben</button>`:''}
+      <h2>Nächste Termine</h2>
+      ${up.length ? up.slice(0,3).map(examRow).join('') : `<div class="box muted small">Noch keine Termine. Trag Tests und Prüfungen unter „Termine“ ein.</div>`}`;
+  },
+
+  /* --- Fächer-Übersicht mit Suche --- */
+  subjects(){
+    const q = (route.q||'').trim().toLowerCase();
+    let body;
+    if (q){
+      const hits = S.cards.filter(c => (c.front+' '+c.back).toLowerCase().includes(q)).slice(0,60);
+      body = hits.length ? `<div class="box">${hits.map(c=>{const t=topic(c.topicId), s=t&&subj(t.subjectId); return cardRow(c, `${esc(s?.name||'')} › ${esc(t?.name||'')}`);}).join('')}</div>`
+        : `<div class="empty">Nichts gefunden für „${esc(route.q)}“.</div>`;
+    } else if (!S.subjects.length){
+      body = `<div class="empty">${chameleon()}<p>Noch keine Fächer.<br>Leg dein erstes Fach an!</p></div>`;
+    } else {
+      body = S.subjects.map(s => { const n = count(cardsOfSubject(s.id));
+        return `<div class="box"><button class="tile" data-a="openSubject" data-id="${s.id}"><span class="emoji">${esc(s.emoji||'📘')}</span>
+          <span class="grow"><b>${esc(s.name)}</b><span class="muted small">${plural(topicsOf(s.id).length,'Thema','Themen')} · ${plural(n.total,'Karte','Karten')}</span>
+          <div style="margin-top:8px">${barHtml(n)}</div></span><span class="chev">›</span></button></div>`; }).join('');
+    }
+    return `<div class="topbar"><h1>Fächer</h1><button class="iconbtn" data-a="editSubject" title="Neues Fach">＋</button></div>
+      <input type="search" id="q" placeholder="🔍 In allen Karten suchen …" value="${esc(route.q||'')}" autocomplete="off">
+      <div style="height:12px"></div><div id="list">${body}</div>`;
+  },
+
+  /* --- Ein Fach: zeigt die Themen --- */
+  subject(){
+    const s = subj(route.id); if(!s) return PAGES.subjects();
+    const ts = topicsOf(s.id), n = count(cardsOfSubject(s.id));
+    const ex = S.exams.filter(e=>e.subjectId===s.id && daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    return `<div class="topbar"><button class="iconbtn" data-a="tab" data-k="subjects">‹</button><h1>${esc(s.emoji||'')} ${esc(s.name)}</h1>
+        <button class="iconbtn" data-a="editSubject" data-id="${s.id}" title="Bearbeiten">✎</button></div>
+      <div class="box">${barHtml(n)}<div class="legend"><span>${n.know} von ${plural(n.total,'Karte','Karten')} kann ich</span>${ex?`<span>📅 ${esc(ex.title)}: ${dayLabel(ex.date)}</span>`:''}</div></div>
+      <div class="row" style="margin-bottom:12px"><button class="btn grow" data-a="studySubject" data-id="${s.id}" ${n.total?'':'disabled'}>✨ Fach lernen</button>
+        <button class="btn ghost" data-a="editTopic" data-sid="${s.id}">＋ Thema</button></div>
+      ${ts.length ? ts.map(t=>{ const m = count(cardsOfTopic(t.id));
+        return `<div class="box"><button class="tile" data-a="openTopic" data-id="${t.id}"><span class="grow"><b>${esc(t.name)}</b>
+          <span class="muted small">${plural(m.total,'Karte','Karten')}</span><div style="margin-top:8px">${barHtml(m)}</div></span><span class="chev">›</span></button></div>`; }).join('')
+        : `<div class="empty">Noch keine Themen in diesem Fach.<br>Ein Thema ist z. B. ein Kapitel oder eine Unterrichtsreihe.</div>`}`;
+  },
+
+  /* --- Ein Thema: zeigt die Karten --- */
+  topic(){
+    const t = topic(route.id); if(!t) return PAGES.subjects();
+    const cs = cardsOfTopic(t.id), n = count(cs);
+    return `<div class="topbar"><button class="iconbtn" data-a="openSubject" data-id="${t.subjectId}">‹</button><h1>${esc(t.name)}</h1>
+        <button class="iconbtn" data-a="editTopic" data-id="${t.id}" title="Bearbeiten">✎</button></div>
+      <div class="box">${barHtml(n)}<div class="legend"><span>${n.know} von ${plural(n.total,'Karte','Karten')} kann ich</span></div></div>
+      <button class="btn block" data-a="studyTopic" data-id="${t.id}" ${n.total?'':'disabled'}>✨ Thema lernen</button>
+      <div class="row" style="margin:8px 0 14px"><button class="btn ghost grow" data-a="editCard" data-tid="${t.id}">＋ Karte</button>
+        <button class="btn ghost grow" data-a="importText" data-tid="${t.id}">📝 Aus Text</button></div>
+      ${cs.length ? `<div class="box">${cs.map(c=>cardRow(c)).join('')}</div>` : `<div class="empty">Noch keine Karten.<br>Schreib eine neue Karte oder füge einen Text ein.</div>`}`;
+  },
+
+  /* --- Lernen: auswählen, was gelernt wird --- */
+  study(){
+    const st = S.study; if(!st.touched && !st.sel.length) st.sel = S.topics.map(t=>t.id);   /* beim ersten Mal ist alles ausgewählt */
+    const sel = new Set(st.sel.filter(id=>topic(id)));
+    const pool = studyPool();
+    const tree = S.subjects.map(s => { const ts = topicsOf(s.id).filter(t=>cardsOfTopic(t.id).length); if(!ts.length) return '';
+      const on = ts.filter(t=>sel.has(t.id)).length, cls = on===ts.length?'on':on?'half':'';
+      return `<button class="check ${cls}" data-a="selSubject" data-id="${s.id}"><span class="cb">${cls==='on'?'✓':cls?'–':''}</span><b class="grow">${esc(s.emoji||'')} ${esc(s.name)}</b></button>
+        ${ts.map(t=>`<button class="check sub ${sel.has(t.id)?'on':''}" data-a="selTopic" data-id="${t.id}"><span class="cb">${sel.has(t.id)?'✓':''}</span><span class="grow">${esc(t.name)}</span><span class="muted small">${cardsOfTopic(t.id).length}</span></button>`).join('')}`; }).join('');
+    if (!S.cards.length) return `<h1>Lernen</h1>${mascot('Erst brauchen wir ein paar Karten. Leg unter „Fächer“ los!')}<button class="btn block" data-a="tab" data-k="subjects">Zu den Fächern</button>`;
+    return `<div class="topbar"><h1>Lernen</h1><button class="btn ghost sm" data-a="selAll">${sel.size?'Nichts':'Alles'} auswählen</button></div>
+      <p class="muted small">Tippe an, was du lernen möchtest. Du kannst ganze Fächer, einzelne Themen oder alles gemischt wählen.</p>
+      <div class="box">${tree}</div>
+      <label>Welche Karten?</label>
+      <div class="seg">${[['all','Alle'],['hard','Nur schwere'],['new','Nur neue']].map(([k,l])=>`<button class="${st.filter===k?'on':''}" data-a="setFilter" data-k="${k}">${l}</button>`).join('')}</div>
+      <p class="muted small" style="margin-top:6px">${{all:'Alle Karten, auch die, die du schon kannst.',hard:'Nur „Nochmal wiederholen“ und „Kann ich gar nicht“.',new:'Nur Karten, die du noch nie gelernt hast.'}[st.filter]}</p>
+      <button class="check ${st.shuffle?'on':''}" data-a="toggleShuffle"><span class="cb">${st.shuffle?'✓':''}</span><span class="grow">Karten mischen</span></button>
+      <div style="height:8px"></div>
+      <button class="btn block" data-a="startStudy" ${pool.length?'':'disabled'}>✨ ${pool.length ? plural(pool.length,'Karte','Karten')+' lernen' : 'Keine Karten ausgewählt'}</button>`;
+  },
+
+  /* --- Lernen: die Karte selbst --- */
+  session(){
+    const c = card(sess.queue[sess.i]); if(!c){ return PAGES.done(); }
+    const t = topic(c.topicId), s = t && subj(t.subjectId);
+    const img = side => c.img && (c.imgSide||'back')===side ? `<img src="${c.img}" alt="">` : '';
+    return `<div class="topbar"><button class="iconbtn" data-a="quitStudy" title="Beenden">✕</button>
+        <div class="grow"><div class="bar"><i class="k" style="width:${sess.i/sess.queue.length*100}%"></i></div></div>
+        <b class="small">${sess.i+1} / ${sess.queue.length}</b>
+        <button class="iconbtn" data-a="undo" title="Zurück" ${sess.hist.length?'':'disabled style="opacity:.35"'}>↶</button></div>
+      <div class="stage" id="stage"><div class="swipe" id="swipe">
+        <span class="stamp know">Kann ich</span><span class="stamp no">Gar nicht</span><span class="stamp repeat">Nochmal</span>
+        <div class="flip ${sess.flipped?'on':''}" id="flip">
+          <div class="face front"><span class="tag">${esc(s?.name||'')} · ${esc(t?.name||'')}</span><div class="txt"><div>${img('front')}${esc(c.front)}</div></div><span class="hint">Tippen zum Umdrehen</span></div>
+          <div class="face back"><span class="tag">Antwort</span><div class="txt" id="backtxt"><div>${img('back')}${fmtBack(c.back)}</div></div><span class="hint">← gar nicht · ↑ nochmal · kann ich →</span></div>
+        </div></div></div>
+      <div class="rate ${sess.flipped?'':'off'}" id="rate">
+        <button class="no" data-a="rate" data-s="no"><span>😵‍💫</span>Kann ich gar nicht</button>
+        <button class="repeat" data-a="rate" data-s="repeat"><span>🔁</span>Nochmal wiederholen</button>
+        <button class="know" data-a="rate" data-s="know"><span>🌟</span>Kann ich</button></div>`;
+  },
+
+  /* --- Lernen: Ergebnis am Ende --- */
+  done(){
+    const r = sess.res, total = r.know+r.repeat+r.no, ratio = total ? r.know/total : 0, hard = r.repeat + r.no;
+    const msg = ratio===1 ? pick(['Alles gewusst! Du bist ein Star! 🌟','Perfekt! Ich werde ganz grün vor Freude! 💚'])
+      : ratio>=.6 ? pick(['Richtig stark! Den Rest schaffen wir auch. 💪','Super gemacht! Ich bin stolz auf dich! 🌸'])
+      : pick(['Jede Runde macht dich besser. Gleich nochmal? 🌱','Aller Anfang ist schwer. Du bleibst dran, das zählt! 🤍']);
+    const color = ratio>=.6 ? ['#A9C99F','#7FA877'] : ratio>=.3 ? ['#EBCB85','#CFA956'] : ['#EBBFB3','#D49A8C'];
+    return `<div class="center" style="padding-top:10px"><h1>Runde geschafft!</h1><p class="muted">${plural(total,'Karte','Karten')} gelernt</p></div>
+      ${mascot(msg,'big',color)}
+      <div class="stats3"><div style="background:var(--know-l)"><b>${r.know}</b>Kann ich</div><div style="background:var(--repeat-l)"><b>${r.repeat}</b>Wiederholen</div><div style="background:var(--no-l)"><b>${r.no}</b>Gar nicht</div></div>
+      ${hard?`<button class="btn block" data-a="againHard">🔁 Die ${plural(hard,'schwere Karte','schweren Karten')} nochmal</button><div style="height:8px"></div>`:''}
+      <button class="btn ${hard?'ghost':''} block" data-a="againAll">Alle nochmal</button><div style="height:8px"></div>
+      <button class="btn ghost block" data-a="tab" data-k="home">Fertig</button>`;
+  },
+
+  /* --- Termine --- */
+  exams(){
+    const base = route.month ? parseDay(route.month) : new Date(); const y = base.getFullYear(), m = base.getMonth();
+    const first = new Date(y,m,1), offset = (first.getDay()+6)%7, dim = new Date(y,m+1,0).getDate();
+    const has = new Set(S.exams.map(e=>e.date)); let cells = '';
+    for(let i=0;i<offset;i++) cells += '<div class="d out"></div>';
+    for(let d=1; d<=dim; d++){ const ds = dayStr(new Date(y,m,d)); cells += `<div class="d ${ds===dayStr()?'today':''} ${has.has(ds)?'has':''}">${d}</div>`; }
+    const up = S.exams.filter(e=>daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+    const past = S.exams.filter(e=>daysUntil(e.date)<0).sort((a,b)=>b.date.localeCompare(a.date));
+    return `<div class="topbar"><h1>Termine</h1><button class="iconbtn" data-a="editExam" title="Neuer Termin">＋</button></div>
+      <div class="box"><div class="row" style="margin-bottom:8px"><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="-1">‹</button>
+        <b class="grow center">${base.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b>
+        <button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="1">›</button></div>
+        <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div></div>
+      <h2>Kommt bald</h2>${up.length ? up.map(examRow).join('') : `<div class="empty">Keine Termine. Zeit zum Durchatmen! 🌿</div>`}
+      ${past.length ? `<h2>Vorbei</h2><div style="opacity:.6">${past.map(examRow).join('')}</div>` : ''}`;
+  },
+
+  /* --- Mehr: Fotos, Sichern, Einstellungen --- */
+  more(){
+    return `<h1>Mehr</h1>
+      <h2>📸 Karten aus einem Foto</h2>
+      <div class="box"><p>So wird aus einem Arbeitsblatt ein Stapel Karten:</p>
+        <p class="small"><b>1.</b> Tippe auf „Anweisung kopieren“.<br><b>2.</b> Öffne die Claude-App, füge die Anweisung ein und hänge Fotos vom Arbeitsblatt an.<br><b>3.</b> Kopiere Claudes Antwort.<br><b>4.</b> Komm zurück und tippe auf „Antwort einfügen“.</p>
+        <pre class="prompt" id="prompt">${esc(PROMPT)}</pre>
+        <div class="row"><button class="btn grow" data-a="copyPrompt">Anweisung kopieren</button><button class="btn ghost grow" data-a="importText">Antwort einfügen</button></div></div>
+      <h2>💾 Sichern &amp; Übertragen</h2>
+      <div class="box"><p class="small muted">Deine Karten liegen nur auf diesem Gerät. Mit „Exportieren“ speicherst du eine Datei. Auf einem anderen Gerät holst du sie mit „Importieren“ wieder rein, zum Beispiel vom Handy auf den Laptop.</p>
+        <div class="row"><button class="btn grow" data-a="exportData">Exportieren</button><button class="btn ghost grow" data-a="importData">Importieren</button></div>
+        <input type="file" id="file" accept=".json,application/json" hidden></div>
+      <h2>⚙️ Einstellungen</h2>
+      <div class="box"><label style="margin-top:0">Aussehen</label>
+        <div class="seg">${[['light','☀️ Hell'],['dark','🌙 Dunkel'],['auto','Automatisch']].map(([k,l])=>`<button class="${THEME===k?'on':''}" data-a="setTheme" data-k="${k}">${l}</button>`).join('')}</div>
+        <p class="muted small" style="margin-top:6px">„Automatisch“ richtet sich nach der Einstellung deines Geräts.</p>
+        <label>Dein Name</label><input type="text" id="name" value="${esc(S.name)}" maxlength="30">
+        <div style="height:12px"></div><button class="btn danger block sm" data-a="wipe">Alle Daten löschen</button></div>
+      <p class="center muted small">Kartney · mit 🤍 für Sydney gebaut</p>`;
+  }
+};
+
+const dayLabel = d => { const n = daysUntil(d); return n===0?'heute':n===1?'morgen':n<0?'vorbei':'in '+n+' Tagen'; };
+function examRow(e){ const n = daysUntil(e.date), s = subj(e.subjectId);
+  return `<div class="box"><button class="tile" data-a="editExam" data-id="${e.id}"><span class="days ${n>=0&&n<=3?'soon':''}">${n<0?'<b>✓</b>vorbei':n===0?'<b>!</b>heute':`<b>${n}</b>${n===1?'Tag':'Tage'}`}</span>
+    <span class="grow"><b>${esc(e.title)}</b><span class="muted small">${esc(e.kind||'Test')}${s?' · '+esc(s.name):''} · ${fmtDate(e.date)}</span></span></button></div>`; }
+function cardRow(c, sub){ return `<button class="cardrow" data-a="editCard" data-id="${c.id}"><i class="dot ${c.status||'new'}" title="${STATUS[c.status||'new']}"></i>
+  <span class="grow"><b>${esc(c.front)}</b>${sub?`<div class="muted small">${sub}</div>`:''}<div class="b">${esc(c.back)}</div></span>${c.img?'<span>🖼️</span>':''}</button>`; }
+
+const PROMPT = `Du bekommst Fotos von Arbeitsblättern aus meiner Ausbildung zur Erzieherin. Erstelle daraus Karteikarten mit den wichtigsten Infos zum Lernen.
+
+Regeln:
+- Vorderseite (F): eine kurze Frage oder ein Begriff.
+- Rückseite (A): die Antwort in kurzen Stichpunkten. Jede Zeile beginnt mit "- ". Höchstens 5 Stichpunkte.
+- Nimm nur Inhalte, die wirklich auf dem Blatt stehen. Erfinde nichts dazu.
+- Aufgaben vom Blatt nur dann als Karte, wenn die Lösung auf dem Blatt steht.
+- Pro Blatt etwa 8 bis 15 Karten, je nachdem wie viel draufsteht.
+- Schlage ein passendes Fach und Thema vor.
+
+Antworte NUR mit einem Codeblock in genau diesem Format, ohne Text davor oder danach:
+
+Fach: Name des Fachs
+Thema: Name des Themas
+
+F: Erste Frage oder Begriff
+A:
+- Stichpunkt
+- Stichpunkt
+---
+F: Zweite Frage
+A:
+- Stichpunkt`;
+
+/* Text in Karten umwandeln. Versteht "Fach:", "Thema:", "F:", "A:" und "---". */
+function parseCards(text, ctx={}){
+  const lines = text.replace(/\r/g,'').split('\n').filter(l=>!/^\s*```/.test(l)).map(l=>l.replace(/^\s*\*\*(.+?)\*\*\s*/, '$1 '));
+  const useDash = lines.some(l=>/^\s*-{3,}\s*$/.test(l));
+  let s = ctx.subject||'', t = ctx.topic||'', block = []; const out = [];
+  const flush = () => { const b = block.join('\n').trim(); block = []; if(!b) return;
+    let front, back; const ls = b.split('\n');
+    const ai = ls.findIndex(l=>/^\s*(A|Antwort|Rückseite|R)\s*:/i.test(l));
+    if (/^\s*(F|Frage|Vorderseite|V|Begriff)\s*:/i.test(ls[0]) && ai>0){
+      front = ls.slice(0,ai).join('\n').replace(/^\s*\w+\s*:\s*/,''); back = ls.slice(ai).join('\n').replace(/^\s*[\wü]+\s*:\s*/i,'');
+    } else if (ls.length===1 && b.includes('::')){ [front, back] = b.split('::'); }
+    else { front = ls[0]; back = ls.slice(1).join('\n'); }
+    front = (front||'').trim(); back = (back||'').trim();
+    if (front && back) out.push({subject:s, topic:t, front, back}); };
+  for (const l of lines){ let m;
+    if ((m = l.match(/^\s*Fach\s*:\s*(.+)$/i))){ flush(); s = m[1].trim(); continue; }
+    if ((m = l.match(/^\s*Thema\s*:\s*(.+)$/i))){ flush(); t = m[1].trim(); continue; }
+    if (useDash ? /^\s*-{3,}\s*$/.test(l) : l.trim()===''){ flush(); continue; }
+    block.push(l); }
+  flush(); return out;
+}
+
+/* ---------- 5. Lernmodus ---------- */
+let sess = {queue:[], i:0, res:{know:0,repeat:0,no:0}, hist:[], flipped:false};
+function studyPool(){ const sel = new Set(S.study.sel);
+  let cs = S.cards.filter(c=>sel.has(c.topicId));
+  if (S.study.filter==='hard') cs = cs.filter(c=>c.status==='repeat'||c.status==='no');
+  if (S.study.filter==='new') cs = cs.filter(c=>!c.status||c.status==='new');
+  return cs; }
+function startSession(cards){ if(!cards.length) return toast('Keine Karten zum Lernen');
+  const ids = cards.map(c=>c.id);
+  sess = {queue: S.study.shuffle ? shuffle(ids) : ids, i:0, res:{know:0,repeat:0,no:0}, hist:[], flipped:false, all:ids}; go('session'); }
+function flip(){ sess.flipped = !sess.flipped; $('#flip')?.classList.toggle('on', sess.flipped); $('#rate')?.classList.toggle('off', !sess.flipped && !sess.seen); if(sess.flipped){ sess.seen = true; $('#rate')?.classList.remove('off'); } }
+function rate(status){
+  const c = card(sess.queue[sess.i]); if(!c || sess.busy) return; sess.busy = true;
+  sess.hist.push({id:c.id, prev:c.status, status}); c.status = status; c.last = Date.now(); sess.res[status]++; S.reviewed++;
+  const today = dayStr();
+  if (S.streak.last !== today){ S.streak.count = (S.streak.last && daysUntil(S.streak.last)===-1) ? S.streak.count+1 : 1; S.streak.last = today; S.streak.best = Math.max(S.streak.best||0, S.streak.count); }
+  save();
+  const sw = $('#swipe'); const to = {know:'translate(120%,-10%) rotate(18deg)', no:'translate(-120%,-10%) rotate(-18deg)', repeat:'translate(0,-120%)'}[status];
+  if (sw){ sw.style.transition = ''; sw.style.transform = to; sw.style.opacity = '0'; }
+  setTimeout(()=>{ sess.busy = false; sess.i++; sess.flipped = false; sess.seen = false;
+    if (sess.i >= sess.queue.length){ go('done'); confetti(); } else render(); }, 260);
+}
+function undo(){ const h = sess.hist.pop(); if(!h) return; const c = card(h.id); if(c) c.status = h.prev; sess.res[h.status]--; sess.i--; sess.flipped = false; sess.seen = false; save(); render(); }
+
+/* Wischen und Tippen auf der Karte */
+function bindCard(){
+  const st = $('#stage'), sw = $('#swipe'); if(!st) return; let sx, sy, dx=0, dy=0, down=false, moved=false;
+  const stamps = {know:sw.querySelector('.stamp.know'), no:sw.querySelector('.stamp.no'), repeat:sw.querySelector('.stamp.repeat')};
+  const reset = () => { sw.style.transition=''; sw.style.transform=''; Object.values(stamps).forEach(x=>x.style.opacity=0); };
+  st.onpointerdown = e => { const bt = $('#backtxt'); if (sess.flipped && bt && bt.scrollHeight > bt.clientHeight+4 && bt.contains(e.target)) { st.style.touchAction='pan-y'; return; }
+    st.style.touchAction='none'; down=true; moved=false; sx=e.clientX; sy=e.clientY; dx=dy=0; try{st.setPointerCapture(e.pointerId)}catch(_){} };
+  st.onpointermove = e => { if(!down) return; dx=e.clientX-sx; dy=e.clientY-sy; if(Math.abs(dx)+Math.abs(dy)>10) moved=true;
+    if(moved && sess.flipped){ sw.style.transition='none'; sw.style.transform=`translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/22}deg)`;
+      stamps.know.style.opacity = Math.max(0,Math.min(1,dx/90)); stamps.no.style.opacity = Math.max(0,Math.min(1,-dx/90));
+      stamps.repeat.style.opacity = Math.abs(dx)<60 ? Math.max(0,Math.min(1,-dy/90)) : 0; } };
+  st.onpointerup = st.onpointercancel = e => { if(!down) return; down=false;
+    if(!moved){ if(e.type==='pointerup') flip(); return; }
+    if(!sess.flipped){ reset(); return; }
+    if(dx>90) rate('know'); else if(dx<-90) rate('no'); else if(dy<-90) rate('repeat'); else reset(); };
+}
+/* Tastatur am Laptop: Leertaste dreht um, Pfeiltasten sortieren ein */
+document.addEventListener('keydown', e => { if(route.name!=='session' || $('#sheet').classList.contains('on')) return;
+  if(e.key===' '||e.key==='Enter'){ e.preventDefault(); flip(); }
+  else if(sess.seen){ if(e.key==='ArrowRight'||e.key==='3') rate('know'); else if(e.key==='ArrowLeft'||e.key==='1') rate('no'); else if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='2'){ e.preventDefault(); rate('repeat'); } } });
+
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const cv = $('#confetti'), cx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#A9C99F','#EBCB85','#EBBFB3','#B79A7E','#DCE8D6','#fff'];
+  const ps = Array.from({length:110}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.4, r:5+Math.random()*6, c:pick(cols), vy:2+Math.random()*3.5, vx:-1.5+Math.random()*3, a:Math.random()*6, va:-.15+Math.random()*.3}));
+  let f = 0; (function tick(){ cx.clearRect(0,0,cv.width,cv.height);
+    for(const p of ps){ p.x+=p.vx; p.y+=p.vy; p.a+=p.va; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.a); cx.fillStyle=p.c; cx.globalAlpha=Math.max(0,1-f/170); cx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); cx.restore(); }
+    if(++f<170) requestAnimationFrame(tick); else cx.clearRect(0,0,cv.width,cv.height); })();
+}
+
+/* ---------- 6. Fenster (Sheets) und Aktionen ---------- */
+function sheet(html){ $('#panel').innerHTML = html; $('#sheet').classList.add('on'); const f = $('#panel [autofocus]'); if(f && innerWidth>760) f.focus(); }
+function closeSheet(){ $('#sheet').classList.remove('on'); $('#panel').innerHTML=''; }
+$('#sheet').addEventListener('pointerdown', e => { if(e.target.id==='sheet') closeSheet(); });
+const sheetHead = t => `<div class="topbar"><h1 style="font-size:21px">${t}</h1><button class="iconbtn" data-a="close">✕</button></div>`;
+const EMOJIS = ['📘','🌱','🧸','🎨','🧠','💬','⚖️','🩺','🎵','🤸','📖','🧩','🍎','🌈','✏️','🤍'];
+let draftImg = '';
+
+function findOrCreate(subjectName, topicName){
+  let s = S.subjects.find(x=>x.name.toLowerCase()===subjectName.toLowerCase());
+  if(!s){ s = {id:uid(), name:subjectName, emoji:pick(EMOJIS)}; S.subjects.push(s); }
+  let t = S.topics.find(x=>x.subjectId===s.id && x.name.toLowerCase()===topicName.toLowerCase());
+  if(!t){ t = {id:uid(), subjectId:s.id, name:topicName}; S.topics.push(t); }
+  return t;
+}
+function importCtx(){ const tid = $('#imp')?.dataset.tid, t = tid && topic(tid); return t ? {subject:subj(t.subjectId).name, topic:t.name} : {}; }
+function updateImportPreview(){ const el = $('#imp'); if(!el) return; const cs = parseCards(el.value, importCtx());
+  $('#impInfo').innerHTML = cs.length ? `<b>${plural(cs.length,'Karte','Karten')} erkannt.</b> Erste Karte: „${esc(cs[0].front.slice(0,60))}“` : 'Noch keine Karte erkannt.';
+  $('#impBtn').disabled = !cs.length; }
+
+const A = {
+  tab: d => go(d.k),
+  setTheme(d){ THEME = d.k; try{ localStorage.setItem('kartney-theme', THEME); }catch(e){} applyTheme(THEME); render(); },
+  close: closeSheet,
+  openSubject: d => go('subject', {id:d.id}),
+  openTopic: d => go('topic', {id:d.id}),
+
+  /* Fach anlegen / bearbeiten */
+  editSubject(d){ const s = d.id && subj(d.id);
+    sheet(`${sheetHead(s?'Fach bearbeiten':'Neues Fach')}<label>Name</label><input type="text" id="f_name" value="${esc(s?.name||'')}" placeholder="z. B. Pädagogik" maxlength="50" autofocus>
+      <label>Symbol</label><div id="f_emoji" data-v="${esc(s?.emoji||'📘')}" style="display:flex;flex-wrap:wrap;gap:6px">${EMOJIS.map(e=>`<button class="iconbtn" data-a="pickEmoji" data-e="${e}" style="${e===(s?.emoji||'📘')?'outline:3px solid var(--accent)':''}">${e}</button>`).join('')}</div>
+      <div style="height:16px"></div><button class="btn block" data-a="saveSubject" data-id="${s?.id||''}">Speichern</button>
+      ${s?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delSubject" data-id="${s.id}">Fach löschen</button>`:''}`); },
+  pickEmoji(d, el){ $('#f_emoji').dataset.v = d.e; $('#f_emoji').querySelectorAll('button').forEach(b=>b.style.outline=''); el.style.outline='3px solid var(--accent)'; },
+  saveSubject(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
+    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); },
+  delSubject(d){ const n = cardsOfSubject(d.id).length; if(!confirm(`Fach wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`)) return;
+    const tids = new Set(topicsOf(d.id).map(t=>t.id)); S.cards = S.cards.filter(c=>!tids.has(c.topicId)); S.topics = S.topics.filter(t=>t.subjectId!==d.id); S.subjects = S.subjects.filter(s=>s.id!==d.id);
+    S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); closeSheet(); go('subjects'); },
+
+  /* Thema anlegen / bearbeiten */
+  editTopic(d){ const t = d.id && topic(d.id);
+    sheet(`${sheetHead(t?'Thema bearbeiten':'Neues Thema')}<label>Name</label><input type="text" id="f_name" value="${esc(t?.name||'')}" placeholder="z. B. Bindungstheorie" maxlength="60" autofocus>
+      <div style="height:16px"></div><button class="btn block" data-a="saveTopic" data-id="${t?.id||''}" data-sid="${d.sid||t?.subjectId||''}">Speichern</button>
+      ${t?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delTopic" data-id="${t.id}">Thema löschen</button>`:''}`); },
+  saveTopic(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
+    let t = d.id && topic(d.id); if(!t){ t = {id:uid(), subjectId:d.sid}; S.topics.push(t); } t.name = name; save(); closeSheet(); go('topic',{id:t.id}); },
+  delTopic(d){ const t = topic(d.id), n = cardsOfTopic(d.id).length; if(!confirm(`Thema wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`)) return;
+    S.cards = S.cards.filter(c=>c.topicId!==d.id); S.topics = S.topics.filter(x=>x.id!==d.id); save(); closeSheet(); go('subject',{id:t.subjectId}); },
+
+  /* Karte anlegen / bearbeiten */
+  editCard(d){ const c = d.id && card(d.id); draftImg = c?.img || '';
+    sheet(`${sheetHead(c?'Karte bearbeiten':'Neue Karte')}
+      <label>Vorderseite (Frage oder Begriff)</label><textarea id="f_front" rows="2" style="min-height:64px" autofocus>${esc(c?.front||'')}</textarea>
+      <label>Rückseite (Antwort)</label><textarea id="f_back" rows="5" placeholder="Tipp: Zeilen mit „- “ werden zu Stichpunkten">${esc(c?.back||'')}</textarea>
+      <label>Bild (optional)</label><div class="row"><button class="btn ghost sm" data-a="pickImg">🖼️ Bild wählen</button>
+        <select id="f_side" style="width:auto;flex:1"><option value="back" ${c?.imgSide!=='front'?'selected':''}>auf der Rückseite</option><option value="front" ${c?.imgSide==='front'?'selected':''}>auf der Vorderseite</option></select></div>
+      <input type="file" id="f_img" accept="image/*" hidden><div id="imgprev">${draftImg?`<img class="thumb" src="${draftImg}"><button class="btn ghost sm" style="margin-top:6px" data-a="rmImg">Bild entfernen</button>`:''}</div>
+      ${c?`<label>Stapel</label><div class="seg">${['new','no','repeat','know'].map(k=>`<button class="${(c.status||'new')===k?'on':''}" data-a="setStatus" data-k="${k}" style="font-size:12.5px">${{new:'Neu',no:'Gar nicht',repeat:'Nochmal',know:'Kann ich'}[k]}</button>`).join('')}</div><input type="hidden" id="f_status" value="${c.status||'new'}">`:''}
+      <div style="height:16px"></div><button class="btn block" data-a="saveCard" data-id="${c?.id||''}" data-tid="${d.tid||c?.topicId||''}">Speichern</button>
+      ${c?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delCard" data-id="${c.id}">Karte löschen</button>`
+         :`<div style="height:8px"></div><button class="btn ghost block" data-a="saveCard" data-tid="${d.tid}" data-more="1">Speichern &amp; nächste Karte</button>`}`); },
+  setStatus(d, el){ $('#f_status').value = d.k; el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
+  pickImg(){ $('#f_img').click(); },
+  rmImg(){ draftImg=''; $('#imgprev').innerHTML=''; },
+  saveCard(d){ const front = $('#f_front').value.trim(), back = $('#f_back').value.trim(); if(!front||!back) return toast('Bitte Vorder- und Rückseite ausfüllen');
+    let c = d.id && card(d.id); if(!c){ c = {id:uid(), topicId:d.tid, status:'new', created:Date.now()}; S.cards.push(c); }
+    c.front = front; c.back = back; c.img = draftImg; c.imgSide = $('#f_side').value; if($('#f_status')) c.status = $('#f_status').value; save();
+    if(d.more){ toast('Gespeichert 🌿'); A.editCard({tid:d.tid}); render(); } else { closeSheet(); render(); } },
+  delCard(d){ if(!confirm('Karte wirklich löschen?')) return; S.cards = S.cards.filter(c=>c.id!==d.id); save(); closeSheet(); render(); },
+
+  /* Karten aus Text */
+  importText(d){ const t = d.tid && topic(d.tid);
+    sheet(`${sheetHead('Karten aus Text')}
+      <p class="small muted">${t?`Die Karten kommen ins Thema „${esc(t.name)}“. `:'Stehen im Text „Fach:“ und „Thema:“, wird alles automatisch einsortiert. '}Pro Karte ein Block: erste Zeile ist die Vorderseite, der Rest die Rückseite. Trenne Karten mit einer Leerzeile oder mit <b>---</b>.</p>
+      <textarea id="imp" data-tid="${d.tid||''}" rows="10" style="min-height:200px" placeholder="F: Was ist Partizipation?&#10;A:&#10;- Kinder werden beteiligt&#10;- Ihre Meinung zählt&#10;---&#10;F: Nächste Frage …" autofocus></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="pasteClip">📋 Einfügen</button><span class="small muted grow" id="impInfo">Noch keine Karte erkannt.</span></div>
+      <div style="height:12px"></div><button class="btn block" id="impBtn" data-a="doImport" disabled>Karten anlegen</button>`); },
+  async pasteClip(){ try{ $('#imp').value = await navigator.clipboard.readText(); updateImportPreview(); }catch(e){ toast('Bitte lange ins Feld tippen und „Einfügen“ wählen'); } },
+  doImport(){ const cs = parseCards($('#imp').value, importCtx()); if(!cs.length) return; let last;
+    for(const x of cs){ const t = findOrCreate(x.subject||'Unsortiert', x.topic||'Allgemein'); last = t;
+      S.cards.push({id:uid(), topicId:t.id, front:x.front, back:x.back, status:'new', img:'', imgSide:'back', created:Date.now()}); }
+    save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); },
+  copyPrompt(){ const done = () => toast('Anweisung kopiert ✓');
+    if(navigator.clipboard?.writeText) navigator.clipboard.writeText(PROMPT).then(done, fallback); else fallback();
+    function fallback(){ const r = document.createRange(); r.selectNodeContents($('#prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand('copy'); done(); }catch(e){ toast('Text ist markiert, bitte kopieren'); } } },
+
+  /* Lernen */
+  selTopic(d){ S.study.touched = true; const s = new Set(S.study.sel); s.has(d.id) ? s.delete(d.id) : s.add(d.id); S.study.sel = [...s]; save(); render(); },
+  selSubject(d){ S.study.touched = true; const ids = topicsOf(d.id).filter(t=>cardsOfTopic(t.id).length).map(t=>t.id), s = new Set(S.study.sel); const all = ids.every(i=>s.has(i));
+    ids.forEach(i => all ? s.delete(i) : s.add(i)); S.study.sel = [...s]; save(); render(); },
+  selAll(){ S.study.touched = true; S.study.sel = S.study.sel.filter(id=>topic(id)).length ? [] : S.topics.map(t=>t.id); save(); render(); },
+  setFilter(d){ S.study.filter = d.k; save(); render(); },
+  toggleShuffle(){ S.study.shuffle = !S.study.shuffle; save(); render(); },
+  startStudy(){ startSession(studyPool()); },
+  studySubject(d){ S.study.sel = topicsOf(d.id).map(t=>t.id); S.study.filter='all'; save(); startSession(cardsOfSubject(d.id)); },
+  studyTopic(d){ S.study.sel = [d.id]; S.study.filter='all'; save(); startSession(cardsOfTopic(d.id)); },
+  quickHard(){ startSession(S.cards.filter(c=>c.status==='repeat'||c.status==='no')); },
+  rate: d => { if(sess.seen) rate(d.s); },
+  undo,
+  quitStudy(){ if(sess.hist.length){ go('done'); } else go('study'); },
+  againHard(){ startSession(sess.all.map(card).filter(c=>c && (c.status==='repeat'||c.status==='no'))); },
+  againAll(){ startSession(sess.all.map(card).filter(Boolean)); },
+
+  /* Termine */
+  month(d){ const b = route.month ? parseDay(route.month) : new Date(); go('exams', {month: dayStr(new Date(b.getFullYear(), b.getMonth()+Number(d.d), 1))}); },
+  editExam(d){ const e = d.id && S.exams.find(x=>x.id===d.id);
+    sheet(`${sheetHead(e?'Termin bearbeiten':'Neuer Termin')}<label>Was?</label><input type="text" id="f_name" value="${esc(e?.title||'')}" placeholder="z. B. Klausur Bindungstheorie" maxlength="60" autofocus>
+      <label>Art</label><select id="f_kind">${['Test','Klassenarbeit','Prüfung','Abgabe','Referat'].map(k=>`<option ${e?.kind===k?'selected':''}>${k}</option>`).join('')}</select>
+      <label>Datum</label><input type="date" id="f_date" value="${e?.date||dayStr()}">
+      <label>Fach (optional)</label><select id="f_sub"><option value="">kein Fach</option>${S.subjects.map(s=>`<option value="${s.id}" ${e?.subjectId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+      <div style="height:16px"></div><button class="btn block" data-a="saveExam" data-id="${e?.id||''}">Speichern</button>
+      ${e?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delExam" data-id="${e.id}">Termin löschen</button>`:''}`); },
+  saveExam(d){ const title = $('#f_name').value.trim(), date = $('#f_date').value; if(!title||!date) return toast('Bitte Name und Datum eingeben');
+    let e = d.id && S.exams.find(x=>x.id===d.id); if(!e){ e = {id:uid()}; S.exams.push(e); }
+    Object.assign(e, {title, date, kind:$('#f_kind').value, subjectId:$('#f_sub').value}); save(); closeSheet(); go('exams', {month: date.slice(0,8)+'01'}); },
+  delExam(d){ S.exams = S.exams.filter(x=>x.id!==d.id); save(); closeSheet(); render(); },
+
+  /* Sichern */
+  exportData(){ const blob = new Blob([JSON.stringify({app:'kartney', version:1, exported:new Date().toISOString(), data:S})], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `kartney-${dayStr()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); toast('Datei gespeichert 💾'); },
+  importData(){ $('#file').click(); },
+  wipe(){ if(!confirm('Wirklich ALLE Fächer, Karten und Termine löschen? Das kann man nicht rückgängig machen.')) return; const name = S.name; S = emptyState(); S.name = name; save(); go('home'); toast('Alles gelöscht'); }
+};
+
+/* Daten aus einer Export-Datei mit den vorhandenen zusammenführen */
+function mergeData(d){ let added = 0;
+  for (const k of ['subjects','topics','cards','exams']) for (const x of (d[k]||[])){ const i = S[k].findIndex(y=>y.id===x.id); if(i>=0) S[k][i] = x; else { S[k].push(x); if(k==='cards') added++; } }
+  if ((d.streak?.count||0) > S.streak.count && d.streak.last >= S.streak.last) S.streak = d.streak; save(); return added; }
+
+/* Ein Klick irgendwo: wir schauen, welche Aktion (data-a) am Element steht */
+document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if(el && A[el.dataset.a]) A[el.dataset.a](el.dataset, el, e); });
+document.addEventListener('input', e => {
+  if (e.target.id==='q'){ route.q = e.target.value; const tmp = document.createElement('div'); tmp.innerHTML = PAGES.subjects(); $('#list').innerHTML = tmp.querySelector('#list').innerHTML; }
+  if (e.target.id==='imp') updateImportPreview();
+  if (e.target.id==='name'){ S.name = e.target.value.trim() || 'Sydney'; save(); } });
+document.addEventListener('change', e => {
+  if (e.target.id==='f_img' && e.target.files[0]){ const img = new Image(); img.onload = () => { const k = Math.min(1, 1000/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); draftImg = cv.toDataURL('image/jpeg',.78); URL.revokeObjectURL(img.src);
+      $('#imgprev').innerHTML = `<img class="thumb" src="${draftImg}"><button class="btn ghost sm" style="margin-top:6px" data-a="rmImg">Bild entfernen</button>`; }; img.src = URL.createObjectURL(e.target.files[0]); }
+  if (e.target.id==='file' && e.target.files[0]){ const r = new FileReader(); r.onload = () => { try{ const j = JSON.parse(r.result); if(j.app!=='kartney'||!j.data) throw 0;
+      const n = mergeData(j.data); toast(`Importiert: ${plural(n,'neue Karte','neue Karten')} 🌿`); render(); }catch(err){ toast('Das ist keine Kartney-Datei'); } }; r.readAsText(e.target.files[0]); e.target.value=''; } });
+
+/* ---------- Start der App ---------- */
+(async function init(){
+  await store.open(); S = await store.get();
+  if (!S){ S = demoState(); save(); } S = Object.assign(emptyState(), S);
+  render();
+  if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+})();
+</script>
+</body>
+</html>
