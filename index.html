@@ -196,10 +196,27 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 /* ===== KALENDER ===== */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .wd{font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
-.cal .d{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.cal .d{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;border:2px solid transparent;position:relative}
 .cal .d.today{background:var(--accent-l);color:var(--accent-d)}
-.cal .d.has::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--no);margin-top:1px}
+.cal .d.hol{background:var(--bg2)}
+.cal .d.sel{border-color:var(--accent)}
+.cal .d.exam{border-color:var(--no)}
+.cal .d.learn::after{content:"";position:absolute;left:28%;right:28%;bottom:3px;height:3px;border-radius:3px;background:var(--accent)}
 .cal .d.out{visibility:hidden}
+.cal .dots{display:flex;gap:2px;height:7px}
+.cal .dots i{width:7px;height:7px;border-radius:50%;background:var(--no)}
+.wk{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;align-items:flex-start}
+.wk:last-child{border-bottom:0}
+.wk .wdy{flex:none;width:52px;text-align:center;border-radius:14px;background:var(--bg2);padding:6px 2px;font-size:12px;font-weight:700}
+.wk .wdy b{display:block;font-size:19px;line-height:1.1}
+.wk.now .wdy{background:var(--accent);color:var(--on-accent)}
+.wk .ln{display:block;font-size:14px;margin-bottom:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:38px;padding:0 13px;border-radius:999px;background:var(--bg2);font-weight:600;font-size:14px}
+.chips button.on{background:var(--accent);color:var(--on-accent)}
+.grade{flex:none;min-width:46px;text-align:center;border-radius:14px;background:var(--know-l);padding:8px 8px;font-weight:800;font-size:17px}
+.madewith{text-align:center;color:var(--muted);font-size:12.5px;margin:26px 0 0}
+input[type=time]{width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;outline:none}
 .days{flex:none;min-width:64px;text-align:center;border-radius:16px;background:var(--bg2);padding:8px 6px;font-size:12px;font-weight:700}
 .days b{display:block;font-size:22px;line-height:1.1}
 .days.soon{background:var(--no-l)}
@@ -284,7 +301,7 @@ let S;                       // S = der ganze Zustand der App (alle Fächer, Kar
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>store.set(S), 150); }
 
 function emptyState(){ return {v:1, name:'Sydney', subjects:[], topics:[], cards:[], exams:[],
-  streak:{last:'', count:0, best:0}, reviewed:0, log:{}, settings:{requeue:true},
+  streak:{last:'', count:0, best:0}, reviewed:0, log:{}, settings:{requeue:true, planDays:true, calView:'month'}, week:{}, holidays:[],
   study:{sel:[], filter:'due', shuffle:true, sprint:false, goal:0}}; }
 
 function demoState(){
@@ -324,10 +341,30 @@ function schedule(c, status){ const lv = c.lv||0;
   else { c.lv = 0; c.due = dayStr(); } }
 const dueLabel = c => { if(isNew(c)) return 'noch nie gelernt'; const n = daysUntil(c.due||dayStr()); return n<=0 ? 'heute wieder dran' : n===1 ? 'morgen wieder dran' : 'in '+n+' Tagen wieder dran'; };
 const todayLog = () => S.log[dayStr()] || {n:0,know:0,repeat:0,no:0};
-/* Lernplan für einen Termin: wie viele Karten sind im Fach noch offen, wie viele pro Tag? */
-function examPlan(e){ if(!e.subjectId || !subj(e.subjectId)) return null; const cs = cardsOfSubject(e.subjectId); if(!cs.length) return null;
-  const open = cs.filter(c=>c.status!=='know').length, days = daysUntil(e.date); if(days<0) return null;
-  return {open, total:cs.length, perDay: Math.ceil(open/Math.max(1,days))}; }
+/* ----- Termine -----
+   Welche Karten gehören zu einem Termin? Entweder die ausgewählten Themen oder das ganze Fach. */
+const KINDS = ['Klassenarbeit','Test','Vortrag','Prüfung'];
+function examTopics(e){ const t = (e.topicIds||[]).filter(id=>topic(id)); return t.length ? t : (e.subjectId && subj(e.subjectId) ? topicsOf(e.subjectId).map(x=>x.id) : []); }
+function examCards(e){ const ids = new Set(examTopics(e)); return S.cards.filter(c=>ids.has(c.topicId)); }
+/* Lernplan: wie viele Karten sind noch offen, und wie viele pro Lerntag?
+   Hat Sydney eigene Lerntage gewählt, wird nur auf diese verteilt, sonst auf jeden Tag bis zum Termin. */
+function examPlan(e){ const cs = examCards(e); if(!cs.length) return null; const days = daysUntil(e.date); if(days<0) return null;
+  const open = cs.filter(c=>c.status!=='know').length, today = dayStr();
+  const ld = S.settings.planDays ? (e.planDays||[]).filter(d=>d>=today && d<e.date).sort() : [];
+  const custom = ld.length>0, n = custom ? ld.length : Math.max(1,days);
+  return {open, total:cs.length, perDay:Math.ceil(open/n), custom, learnToday: custom ? ld.includes(today) : true, next: ld[0]}; }
+const planText = p => !p ? '' : !p.open ? 'Alle Karten sitzen! 🌟' : p.custom ? (p.learnToday ? `📖 Heute Lerntag: etwa ${plural(p.perDay,'Karte','Karten')}` : `📖 Nächster Lerntag: ${fmtShort(p.next)} · etwa ${plural(p.perDay,'Karte','Karten')}`) : `Noch ${plural(p.open,'Karte','Karten')} offen · etwa ${p.perDay} pro Tag`;
+const fmtShort = s => parseDay(s).toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'numeric'});
+/* Stundenplan und Ferien: Was ist an diesem Tag? */
+function dayInfo(ds){ const h = S.holidays.find(h=>h.from<=ds && ds<=h.to); if(h) return {type:'hol', label:'🏖️ '+h.name};
+  const w = S.week[(parseDay(ds).getDay()+6)%7+1]; if(!w || !w.type || w.type==='free') return null;
+  return {type:w.type, label:(w.type==='school'?'🏫 Unterricht':'🧸 Praxis')+(w.text?' '+w.text:'')}; }
+const examsOn = ds => S.exams.filter(e=>e.date===ds).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const learnOn = ds => S.settings.planDays ? S.exams.filter(e=>(e.planDays||[]).includes(ds) && ds<e.date) : [];
+const examColor = e => okColor(subj(e.subjectId)?.color) || 'var(--no)';
+/* Note als Zahl lesen: "2+", "1,7" oder "3-" */
+function gradeNum(g){ const m = String(g||'').match(/(\d+(?:[.,]\d+)?)\s*([+-])?/); if(!m) return null; let n = parseFloat(m[1].replace(',','.')); if(isNaN(n)) return null;
+  if(m[2] && Number.isInteger(n)) n += m[2]==='+' ? -0.3 : 0.3; return n; }
 const STATUS = {know:'Kann ich', repeat:'Nochmal wiederholen', no:'Kann ich gar nicht', new:'Neu'};
 
 /* Das Chamäleon. Die Farbe kommt aus einer Variable, deshalb kann es die Farbe wechseln. */
@@ -357,7 +394,7 @@ function render(){
   const tab = {subject:'subjects', topic:'subjects', session:'study', done:'study', stats:'more'}[route.name] || route.name;
   $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
   document.body.classList.toggle('studying', route.name==='session');
-  $('#app').innerHTML = `<div class="view">${PAGES[route.name]()}</div>`;
+  $('#app').innerHTML = `<div class="view">${PAGES[route.name]()}${route.name==='session' ? '' : `<p class="madewith">Gemacht mit ❤️ für ${esc(S.name)}</p>`}</div>`;
   if (route.name==='session') bindCard();
 }
 
@@ -383,6 +420,7 @@ const PAGES = {
           <span class="chip">🔥 ${streakAlive?S.streak.count:0} ${(streakAlive?S.streak.count:0)===1?'Tag':'Tage'}</span></div>
         <p class="muted small" style="margin:8px 0 12px">${tl.n ? `Heute schon ${plural(tl.n,'Karte','Karten')} gelernt.` : S.cards.length ? 'Heute noch nichts gelernt.' : 'Noch keine Karten angelegt.'}</p>
         <button class="btn block" data-a="goStudy">✨ Jetzt lernen</button>
+        ${learnOn(dayStr()).map(e=>(p=>p&&p.open?`<button class="btn ghost block" style="margin-top:8px" data-a="studyExam" data-id="${e.id}">📖 Lerntag „${esc(e.title)}“: etwa ${plural(p.perDay,'Karte','Karten')}</button>`:'')(examPlan(e))).join('')}
         ${sprintExam?`<button class="btn ghost block" style="margin-top:8px" data-a="studyExam" data-id="${sprintExam.id}">🔥 Sprint für „${esc(sprintExam.title)}“</button>`:''}
         ${hard?`<button class="btn ghost block" style="margin-top:8px" data-a="quickHard">Nur die ${plural(hard,'schwere Karte','schweren Karten')} üben</button>`:''}</div>
       <div class="box"><div class="row"><div class="grow"><b>Dein Fortschritt</b><div class="muted small">${n.know} von ${plural(n.total,'Karte','Karten')} kannst du schon</div></div>
@@ -526,6 +564,11 @@ const PAGES = {
       <h2>Die letzten 14 Tage</h2>
       <div class="box"><div class="chart">${cols}</div>
         <div class="legend"><span><i class="dot know"></i>kann ich</span><span><i class="dot repeat"></i>wiederholen</span><span><i class="dot no"></i>gar nicht</span></div></div>
+      ${(()=>{ const gs = S.exams.filter(e=>e.grade).sort((a,b)=>b.date.localeCompare(a.date)); if(!gs.length) return '';
+        const by = {}; gs.forEach(e=>{ const n = gradeNum(e.grade); if(n!=null) (by[e.subjectId||''] = by[e.subjectId||''] || []).push(n); });
+        const avg = a => (a.reduce((x,y)=>x+y,0)/a.length).toFixed(1).replace('.',',');
+        return `<h2>Deine Noten</h2><div class="box">${Object.entries(by).map(([sid,a])=>`<div class="row" style="padding:6px 0"><b class="grow">${esc(subj(sid)?.name||'Ohne Fach')}</b><span class="muted small">${plural(a.length,'Note','Noten')}</span><span class="grade">Ø ${avg(a)}</span></div>`).join('')}</div>
+          <div class="box">${gs.map(e=>`<div class="row" style="padding:6px 0"><span class="grow"><b>${esc(e.title)}</b><br><span class="muted small">${esc(e.kind||'')} · ${fmtShort(e.date)}</span></span><span class="grade">${esc(e.grade)}</span></div>`).join('')}</div>`; })()}
       <h2>Deine Fächer</h2>
       ${S.subjects.length ? S.subjects.map(s=>{ const m = count(cardsOfSubject(s.id)); return `<div class="box"><div class="row"><b class="grow">${esc(s.emoji||'')} ${esc(s.name)}</b><span class="muted small">${m.total?Math.round(m.know/m.total*100):0} %</span></div><div style="margin-top:8px">${barHtml(m)}</div></div>`; }).join('') : '<div class="empty">Noch keine Fächer.</div>'}
       <div class="box"><b>Alle Karten</b><div style="margin-top:8px">${barHtml(n)}</div><div class="legend"><span><i class="dot know"></i>${n.know} kann ich</span><span><i class="dot repeat"></i>${n.repeat} wiederholen</span><span><i class="dot no"></i>${n.no} gar nicht</span><span><i class="dot new"></i>${n.new} neu</span></div></div>`;
@@ -533,20 +576,38 @@ const PAGES = {
 
   /* --- Termine --- */
   exams(){
-    const base = route.month ? parseDay(route.month) : new Date(); const y = base.getFullYear(), m = base.getMonth();
+    const today = dayStr(), view = S.settings.calView||'month', sel = route.day || today;
+    const base = route.month ? parseDay(route.month) : parseDay(sel); const y = base.getFullYear(), m = base.getMonth();
     const first = new Date(y,m,1), offset = (first.getDay()+6)%7, dim = new Date(y,m+1,0).getDate();
-    const has = new Set(S.exams.map(e=>e.date)); let cells = '';
+    let cells = '';
     for(let i=0;i<offset;i++) cells += '<div class="d out"></div>';
-    for(let d=1; d<=dim; d++){ const ds = dayStr(new Date(y,m,d)); cells += `<div class="d ${ds===dayStr()?'today':''} ${has.has(ds)?'has':''}">${d}</div>`; }
+    for(let d=1; d<=dim; d++){ const ds = dayStr(new Date(y,m,d)), ex = examsOn(ds), inf = dayInfo(ds);
+      cells += `<button class="d ${ds===today?'today':''} ${ds===sel?'sel':''} ${inf?.type==='hol'?'hol':''} ${ex.some(e=>e.kind==='Prüfung')?'exam':''} ${learnOn(ds).length?'learn':''}" data-a="pickDay" data-d="${ds}">${d}<span class="dots">${ex.slice(0,3).map(e=>`<i style="background:${examColor(e)}"></i>`).join('')}</span></button>`; }
+    const dayBox = ds => { const ex = examsOn(ds), ln = learnOn(ds), inf = dayInfo(ds);
+      return `<h2>${fmtDate(ds)}${ds===today?' · heute':''}</h2>
+        ${inf?`<p class="muted small" style="margin:-4px 0 10px">${esc(inf.label)}</p>`:''}
+        ${ln.map(e=>`<div class="box small">📖 Lerntag für „${esc(e.title)}“${(p=>p&&p.open?` · etwa ${plural(p.perDay,'Karte','Karten')}`:'')(examPlan(e))}</div>`).join('')}
+        ${ex.map(examRow).join('')}
+        ${!ex.length&&!ln.length?'<p class="muted small">Keine Termine an diesem Tag.</p>':''}
+        <button class="btn ghost block sm" data-a="editExam" data-date="${ds}">＋ Termin an diesem Tag</button>`; };
     const up = S.exams.filter(e=>daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
     const past = S.exams.filter(e=>daysUntil(e.date)<0).sort((a,b)=>b.date.localeCompare(a.date));
-    return `<div class="topbar"><h1>Termine</h1><button class="iconbtn" data-a="editExam" title="Neuer Termin">＋</button></div>
-      <div class="box"><div class="row" style="margin-bottom:8px"><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="-1">‹</button>
+    const week = () => { let h = ''; for(let i=0;i<7;i++){ const ds = addDays(i), dt = parseDay(ds), ex = examsOn(ds), ln = learnOn(ds), inf = dayInfo(ds);
+        h += `<button class="wk ${i===0?'now':''}" data-a="pickDay" data-d="${ds}" data-keep="1"><span class="wdy">${dt.toLocaleDateString('de-DE',{weekday:'short'})}<b>${dt.getDate()}</b></span><span class="grow">
+          ${inf?`<span class="ln muted">${esc(inf.label)}</span>`:''}
+          ${ex.map(e=>`<span class="ln"><i class="dot" style="background:${examColor(e)}"></i><b>${esc(e.title)}</b> <span class="muted">${esc(e.kind||'')}${e.time?' · '+esc(e.time)+' Uhr':''}</span></span>`).join('')}
+          ${ln.map(e=>`<span class="ln">📖 Lernen für „${esc(e.title)}“</span>`).join('')}
+          ${!inf&&!ex.length&&!ln.length?'<span class="ln muted">frei</span>':''}</span></button>`; } return h; };
+    return `<div class="topbar"><h1>Termine</h1><button class="iconbtn" data-a="editSchedule" title="Stundenplan und Ferien">🏫</button><button class="iconbtn" data-a="editExam" title="Neuer Termin">＋</button></div>
+      <div class="seg" style="margin-bottom:12px"><button class="${view==='month'?'on':''}" data-a="calView" data-k="month">Monat</button><button class="${view==='week'?'on':''}" data-a="calView" data-k="week">Nächste 7 Tage</button></div>
+      ${view==='week' ? `<div class="box">${week()}</div>${route.day?dayBox(sel):''}` : `<div class="box"><div class="row" style="margin-bottom:8px"><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="-1">‹</button>
         <b class="grow center">${base.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b>
         <button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="1">›</button></div>
-        <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div></div>
+        <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
+        <div class="legend"><span><i class="dot" style="background:var(--no)"></i>Termin</span><span style="border:2px solid var(--no);border-radius:6px;padding:0 5px">Prüfung</span>${S.settings.planDays?'<span>▁ Lerntag</span>':''}<span style="background:var(--bg2);border-radius:6px;padding:0 5px">Ferien</span></div></div>
+      ${dayBox(sel)}`}
       <h2>Kommt bald</h2>${up.length ? up.map(examRow).join('') : `<div class="empty">Keine Termine. Zeit zum Durchatmen! 🌿</div>`}
-      ${past.length ? `<h2>Vorbei</h2><div style="opacity:.6">${past.map(examRow).join('')}</div>` : ''}`;
+      ${past.length ? `<h2>Vorbei</h2>${past.map(examRow).join('')}` : ''}`;
   },
 
   /* --- Mehr: Fotos, Sichern, Einstellungen --- */
@@ -567,17 +628,21 @@ const PAGES = {
         <div class="seg">${[['light','☀️ Hell'],['dark','🌙 Dunkel'],['auto','Automatisch']].map(([k,l])=>`<button class="${THEME===k?'on':''}" data-a="setTheme" data-k="${k}">${l}</button>`).join('')}</div>
         <p class="muted small" style="margin-top:6px">„Automatisch“ richtet sich nach der Einstellung deines Geräts.</p>
         <button class="check ${S.settings.requeue?'on':''}" data-a="toggleRequeue"><span class="cb">${S.settings.requeue?'✓':''}</span><span class="grow"><b>Schwere Karten gleich nochmal</b><br><span class="muted small">„Kann ich gar nicht“-Karten tauchen in derselben Runde nach ein paar Karten wieder auf.</span></span></button>
+        <button class="check ${S.settings.planDays?'on':''}" data-a="togglePlanDays"><span class="cb">${S.settings.planDays?'✓':''}</span><span class="grow"><b>Lerntage planen</b><br><span class="muted small">Bei einem Termin auswählen, an welchen Tagen du dafür lernst. Die App verteilt die Karten darauf.</span></span></button>
         <label>Dein Name</label><input type="text" id="name" value="${esc(S.name)}" maxlength="30">
-        <div style="height:12px"></div><button class="btn danger block sm" data-a="wipe">Alle Daten löschen</button></div>
-      <p class="center muted small">Kartney · mit 🤍 für Sydney gebaut</p>`;
+        <div style="height:12px"></div><button class="btn danger block sm" data-a="wipe">Alle Daten löschen</button></div>`;
   }
 };
 
 const dayLabel = d => { const n = daysUntil(d); return n===0?'heute':n===1?'morgen':n<0?'vorbei':'in '+n+' Tagen'; };
-function examRow(e){ const n = daysUntil(e.date), s = subj(e.subjectId);
-  return `<div class="box"><button class="tile" data-a="editExam" data-id="${e.id}"><span class="days ${n>=0&&n<=3?'soon':''}">${n<0?'<b>✓</b>vorbei':n===0?'<b>!</b>heute':`<b>${n}</b>${n===1?'Tag':'Tage'}`}</span>
-    <span class="grow"><b>${esc(e.title)}</b><span class="muted small">${esc(e.kind||'Test')}${s?' · '+esc(s.name):''} · ${fmtDate(e.date)}</span>
-    ${(p=>p?`<span class="small" style="display:block;margin-top:3px">${p.open?`Noch ${plural(p.open,'Karte','Karten')} offen · etwa ${p.perDay} pro Tag`:'Alle Karten sitzen! 🌟'}</span>`:'')(examPlan(e))}</span></button></div>`; }
+function examRow(e){ const n = daysUntil(e.date), s = subj(e.subjectId), tn = (e.topicIds||[]).map(topic).filter(Boolean).map(t=>t.name);
+  return `<div class="box" style="${n<0&&!e.grade?'opacity:.7':''}"><button class="tile" data-a="editExam" data-id="${e.id}"><span class="days ${n>=0&&n<=3?'soon':''}" style="${okColor(s?.color)?`box-shadow:inset 0 -5px 0 ${s.color}`:''}">${n<0?'<b>✓</b>vorbei':n===0?'<b>!</b>heute':`<b>${n}</b>${n===1?'Tag':'Tage'}`}</span>
+    <span class="grow"><b>${e.kind==='Prüfung'?'⭐ ':''}${esc(e.title)}</b><span class="muted small">${esc(e.kind||'Test')}${s?' · '+esc(s.name):''} · ${fmtDate(e.date)}${e.time?', '+esc(e.time)+' Uhr':''}</span>
+    ${tn.length?`<span class="muted small" style="display:block">Themen: ${esc(tn.join(', '))}</span>`:''}
+    ${e.note?`<span class="small" style="display:block;margin-top:3px;white-space:pre-line">📝 ${esc(e.note)}</span>`:''}
+    ${(p=>p?`<span class="small" style="display:block;margin-top:3px">${planText(p)}</span>`:'')(examPlan(e))}
+    ${n<0&&!e.grade?'<span class="small" style="display:block;margin-top:3px;color:var(--accent-d);font-weight:700">Note eintragen ›</span>':''}</span>
+    ${e.grade?`<span class="grade">${esc(e.grade)}</span>`:''}</button></div>`; }
 function cardRow(c, sub){ return `<button class="cardrow" data-a="editCard" data-id="${c.id}"><i class="dot ${c.status||'new'}" title="${STATUS[c.status||'new']}"></i>
   <span class="grow"><b>${esc(c.front)}</b>${sub?`<div class="muted small">${sub}</div>`:''}<div class="b">${esc(c.back)}</div></span>${c.img?'<span>🖼️</span>':''}</button>`; }
 
@@ -749,6 +814,14 @@ function findOrCreate(subjectName, topicName){
   if(!t){ t = {id:uid(), subjectId:s.id, name:topicName}; S.topics.push(t); }
   return t;
 }
+let exDraft = {topics:new Set(), days:new Set()};
+/* Die Teile des Termin-Fensters, die von Fach und Datum abhängen: Themen-Auswahl und Lerntage */
+function examExtras(){ const sid = $('#f_sub')?.value, date = $('#f_date')?.value, ts = sid ? topicsOf(sid) : [];
+  const et = $('#ex_topics'), ed = $('#ex_days'); if(!et) return;
+  et.innerHTML = ts.length>1 ? `<label>Welche Themen kommen dran?</label><div class="chips"><button class="${exDraft.topics.size?'':'on'}" data-a="exAllTopics">Alle</button>${ts.map(t=>`<button class="${exDraft.topics.has(t.id)?'on':''}" data-a="exTopic" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : '';
+  let chips = ''; const n = date ? Math.min(daysUntil(date), 28) : 0;
+  for(let i=0;i<n;i++){ const ds = addDays(i); chips += `<button class="${exDraft.days.has(ds)?'on':''}" data-a="exDay" data-d="${ds}">${i===0?'Heute':fmtShort(ds).replace(/\.$/,'')}</button>`; }
+  ed.innerHTML = S.settings.planDays && n>0 ? `<label>📖 An welchen Tagen willst du dafür lernen?</label><div class="chips">${chips}</div><p class="muted small" style="margin-top:6px">${exDraft.days.size?'Die offenen Karten werden auf diese Tage verteilt.':'Nichts ausgewählt: Die Karten werden gleichmäßig auf alle Tage verteilt.'}</p>` : ''; }
 let imp = {cards:[], text:'', tid:''};
 /* Was in den Feldern der Prüf-Ansicht steht, zurück in die Entwürfe schreiben */
 function syncDraft(){ const f = document.querySelectorAll('.d_front'), b = document.querySelectorAll('.d_back');
@@ -866,8 +939,8 @@ const A = {
   openStats(){ go('stats'); },
   startStudy(){ startSession(studyPool(), {sprint:S.study.sprint, goal:S.study.goal}); },
   /* Für einen Termin lernen: Fach auswählen, kurz vorher gleich den Sprint anbieten */
-  studyExam(d){ const e = S.exams.find(x=>x.id===d.id); if(!e||!subj(e.subjectId)) return toast('Dieser Termin hat kein Fach');
-    S.study.touched = true; S.study.sel = topicsOf(e.subjectId).map(t=>t.id); S.study.sprint = daysUntil(e.date)<=3; if(!S.study.sprint) S.study.filter='all'; save(); closeSheet(); go('study'); },
+  studyExam(d){ const e = S.exams.find(x=>x.id===d.id); if(!e||!examCards(e).length) return toast('Zu diesem Termin gibt es noch keine Karten');
+    S.study.touched = true; S.study.sel = examTopics(e); S.study.sprint = daysUntil(e.date)<=3; if(!S.study.sprint) S.study.filter='all'; save(); closeSheet(); go('study'); },
   studySubject(d){ S.study.touched = true; S.study.sel = topicsOf(d.id).map(t=>t.id); save(); startSession(cardsOfSubject(d.id)); },
   studyTopic(d){ S.study.touched = true; S.study.sel = [d.id]; save(); startSession(cardsOfTopic(d.id)); },
   quickHard(){ startSession(S.cards.filter(c=>c.status==='repeat'||c.status==='no')); },
@@ -878,19 +951,51 @@ const A = {
   againAll(){ startSession(sess.all.map(card).filter(Boolean), {sprint:sess.sprint}); },
 
   /* Termine */
-  month(d){ const b = route.month ? parseDay(route.month) : new Date(); go('exams', {month: dayStr(new Date(b.getFullYear(), b.getMonth()+Number(d.d), 1))}); },
-  editExam(d){ const e = d.id && S.exams.find(x=>x.id===d.id);
-    sheet(`${sheetHead(e?'Termin bearbeiten':'Neuer Termin')}<label>Was?</label><input type="text" id="f_name" value="${esc(e?.title||'')}" placeholder="z. B. Klausur Bindungstheorie" maxlength="60" autofocus>
-      <label>Art</label><select id="f_kind">${['Test','Klassenarbeit','Prüfung','Abgabe','Referat'].map(k=>`<option ${e?.kind===k?'selected':''}>${k}</option>`).join('')}</select>
-      <label>Datum</label><input type="date" id="f_date" value="${e?.date||dayStr()}">
-      <label>Fach (optional)</label><select id="f_sub"><option value="">kein Fach</option>${S.subjects.map(s=>`<option value="${s.id}" ${e?.subjectId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+  month(d){ const b = route.month ? parseDay(route.month) : parseDay(route.day||dayStr()); go('exams', {day:route.day, month: dayStr(new Date(b.getFullYear(), b.getMonth()+Number(d.d), 1))}); },
+  pickDay(d){ go('exams', {day:d.d, month: d.keep ? route.month : d.d.slice(0,8)+'01'}); if(d.keep) setTimeout(()=>document.querySelector('.view h2')?.scrollIntoView({behavior:'smooth', block:'start'}), 50); },
+  calView(d){ S.settings.calView = d.k; save(); go('exams'); },
+  editExam(d){ const e = d.id && S.exams.find(x=>x.id===d.id), date = e?.date || d.date || route.day || dayStr();
+    exDraft = {topics:new Set(e?.topicIds||[]), days:new Set(e?.planDays||[])};
+    sheet(`${sheetHead(e?'Termin bearbeiten':'Neuer Termin')}<label>Was?</label><input type="text" id="f_name" value="${esc(e?.title||'')}" placeholder="z. B. Klausur Bindungstheorie" maxlength="60" ${e?'':'autofocus'}>
+      <label>Art</label><select id="f_kind">${[...new Set([...KINDS, e?.kind].filter(Boolean))].map(k=>`<option ${e?.kind===k?'selected':''}>${k}</option>`).join('')}</select>
+      <div class="row"><div class="grow"><label>Datum</label><input type="date" id="f_date" value="${date}"></div><div class="grow"><label>Uhrzeit (optional)</label><input type="time" id="f_time" value="${esc(e?.time||'')}"></div></div>
+      <label>Fach</label><select id="f_sub"><option value="">kein Fach</option>${S.subjects.map(s=>`<option value="${s.id}" ${e?.subjectId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+      <div id="ex_topics"></div>
+      <label>Notiz (optional)</label><textarea id="f_note" rows="2" style="min-height:60px" placeholder="z. B. Raum 204, was drankommt …" maxlength="300">${esc(e?.note||'')}</textarea>
+      <div id="ex_days"></div>
+      <div id="ex_grade">${e?`<label>Note</label><input type="text" id="f_grade" value="${esc(e.grade||'')}" placeholder="z. B. 2+ oder 1,7" maxlength="8">`:''}</div>
       <div style="height:16px"></div><button class="btn block" data-a="saveExam" data-id="${e?.id||''}">Speichern</button>
       ${e&&examPlan(e)?`<div style="height:8px"></div><button class="btn ghost block" data-a="studyExam" data-id="${e.id}">✨ Für diesen Termin lernen</button>`:''}
-      ${e?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delExam" data-id="${e.id}">Termin löschen</button>`:''}`); },
+      ${e?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delExam" data-id="${e.id}">Termin löschen</button>`:''}`); examExtras(); },
+  exTopic(d){ exDraft.topics.has(d.id) ? exDraft.topics.delete(d.id) : exDraft.topics.add(d.id); examExtras(); },
+  exAllTopics(){ exDraft.topics.clear(); examExtras(); },
+  exDay(d){ exDraft.days.has(d.d) ? exDraft.days.delete(d.d) : exDraft.days.add(d.d); examExtras(); },
   saveExam(d){ const title = $('#f_name').value.trim(), date = $('#f_date').value; if(!title||!date) return toast('Bitte Name und Datum eingeben');
-    let e = d.id && S.exams.find(x=>x.id===d.id); if(!e){ e = {id:uid()}; S.exams.push(e); }
-    Object.assign(e, {title, date, kind:$('#f_kind').value, subjectId:$('#f_sub').value}); save(); closeSheet(); go('exams', {month: date.slice(0,8)+'01'}); },
-  delExam(d){ S.exams = S.exams.filter(x=>x.id!==d.id); save(); closeSheet(); render(); },
+    let e = d.id && S.exams.find(x=>x.id===d.id); if(!e){ e = {id:uid()}; S.exams.push(e); } const sid = $('#f_sub').value;
+    Object.assign(e, {title, date, kind:$('#f_kind').value, subjectId:sid, time:$('#f_time').value, note:$('#f_note').value.trim(),
+      topicIds:[...exDraft.topics].filter(id=>topic(id)?.subjectId===sid), planDays:[...exDraft.days].filter(x=>x<date).sort()});
+    if ($('#f_grade')) e.grade = $('#f_grade').value.trim();
+    save(); closeSheet(); go('exams', {day:date, month: date.slice(0,8)+'01'}); },
+  delExam(d){ ask('Termin wirklich löschen?', 'Termin löschen', () => { S.exams = S.exams.filter(x=>x.id!==d.id); save(); render(); }); },
+
+  /* Stundenplan und Ferien */
+  editSchedule(){ const WD = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+    sheet(`${sheetHead('Stundenplan &amp; Ferien')}
+      <p class="small muted">Trag ein, wie deine Woche normalerweise aussieht. Der Kalender zeigt das dann an jedem Tag.</p>
+      ${WD.map((n,i)=>{ const w = S.week[i+1]||{}; return `<div class="row" style="margin-bottom:8px"><b style="width:38px">${n.slice(0,2)}</b>
+        <select class="w_type" data-wd="${i+1}" style="width:auto;flex:1"><option value="free" ${!w.type||w.type==='free'?'selected':''}>frei</option><option value="school" ${w.type==='school'?'selected':''}>Unterricht</option><option value="work" ${w.type==='work'?'selected':''}>Praxis</option></select>
+        <input type="text" class="w_text" data-wd="${i+1}" value="${esc(w.text||'')}" placeholder="z. B. bis 13 Uhr" maxlength="30" style="flex:1.3"></div>`; }).join('')}
+      <h2>Ferien</h2>
+      ${S.holidays.sort((a,b)=>a.from.localeCompare(b.from)).map(h=>`<div class="row" style="margin-bottom:8px"><span class="grow"><b>${esc(h.name)}</b><br><span class="muted small">${fmtShort(h.from)} bis ${fmtShort(h.to)}</span></span><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="delHoliday" data-id="${h.id}">✕</button></div>`).join('') || '<p class="muted small">Noch keine Ferien eingetragen.</p>'}
+      <label>Neue Ferien</label><input type="text" id="h_name" placeholder="z. B. Weihnachtsferien" maxlength="40">
+      <div class="row" style="margin-top:8px"><div class="grow"><label style="margin-top:0">von</label><input type="date" id="h_from"></div><div class="grow"><label style="margin-top:0">bis</label><input type="date" id="h_to"></div></div>
+      <div style="height:10px"></div><button class="btn ghost block sm" data-a="addHoliday">＋ Ferien hinzufügen</button>
+      <div style="height:16px"></div><button class="btn block" data-a="closeSchedule">Fertig</button>`); },
+  addHoliday(){ const name = $('#h_name').value.trim(), from = $('#h_from').value, to = $('#h_to').value || from; if(!name||!from) return toast('Bitte Name und Startdatum eingeben');
+    if(to<from) return toast('Das Ende liegt vor dem Anfang'); S.holidays.push({id:uid(), name, from, to}); save(); A.editSchedule(); },
+  delHoliday(d){ S.holidays = S.holidays.filter(h=>h.id!==d.id); save(); A.editSchedule(); },
+  closeSchedule(){ closeSheet(); render(); },
+  togglePlanDays(){ S.settings.planDays = !S.settings.planDays; save(); render(); },
 
   /* Sichern */
   exportData(){ const blob = new Blob([JSON.stringify({app:'kartney', version:1, exported:new Date().toISOString(), data:S})], {type:'application/json'});
@@ -902,6 +1007,8 @@ const A = {
 /* Daten aus einer Export-Datei mit den vorhandenen zusammenführen */
 function mergeData(d){ let added = 0;
   for (const k of ['subjects','topics','cards','exams']) for (const x of (d[k]||[])){ const i = S[k].findIndex(y=>y.id===x.id); if(i>=0) S[k][i] = x; else { S[k].push(x); if(k==='cards') added++; } }
+  for (const h of (d.holidays||[])) if (!S.holidays.some(x=>x.id===h.id)) S.holidays.push(h);
+  if (!Object.keys(S.week).length && d.week) S.week = d.week;
   for (const [day,l] of Object.entries(d.log||{})) if (!S.log[day] || l.n > S.log[day].n) S.log[day] = l;
   if ((d.streak?.count||0) > S.streak.count && d.streak.last >= S.streak.last) S.streak = d.streak; save(); return added; }
 
@@ -919,6 +1026,8 @@ document.addEventListener('change', e => {
   if (e.target.id==='f_img' && e.target.files[0]){ const img = new Image(); img.onload = () => { const k = Math.min(1, 1000/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
       cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); draftImg = cv.toDataURL('image/jpeg',.78); URL.revokeObjectURL(img.src);
       $('#imgprev').innerHTML = `<img class="thumb" src="${draftImg}"><button class="btn ghost sm" style="margin-top:6px" data-a="rmImg">Bild entfernen</button>`; }; img.src = URL.createObjectURL(e.target.files[0]); }
+  if (e.target.id==='f_sub' || e.target.id==='f_date'){ if(e.target.id==='f_sub') exDraft.topics.clear(); examExtras(); }
+  if (e.target.classList.contains('w_type') || e.target.classList.contains('w_text')){ const wd = e.target.dataset.wd; S.week[wd] = {type: document.querySelector(`.w_type[data-wd="${wd}"]`).value, text: document.querySelector(`.w_text[data-wd="${wd}"]`).value.trim()}; save(); }
   if (e.target.id==='file' && e.target.files[0]){ const r = new FileReader(); r.onload = () => { try{ const j = JSON.parse(r.result); if(j.app!=='kartney'||!j.data) throw 0;
       const n = mergeData(j.data); toast(`Importiert: ${plural(n,'neue Karte','neue Karten')} 🌿`); render(); }catch(err){ toast('Das ist keine Kartney-Datei'); } }; r.readAsText(e.target.files[0]); e.target.value=''; } });
 
@@ -927,7 +1036,7 @@ document.addEventListener('change', e => {
   await store.open(); S = await store.get();
   if (!S){ S = demoState(); save(); }
   /* Ältere gespeicherte Daten bekommen die neuen Felder dazu */
-  const E = emptyState(); S = Object.assign(E, S); S.settings = Object.assign({requeue:true}, S.settings); S.study = Object.assign({sel:[], filter:'due', shuffle:true, sprint:false, goal:0}, S.study); S.log = S.log || {};
+  const E = emptyState(); S = Object.assign(E, S); S.settings = Object.assign({requeue:true, planDays:true, calView:'month'}, S.settings); S.week = S.week || {}; S.holidays = S.holidays || []; S.study = Object.assign({sel:[], filter:'due', shuffle:true, sprint:false, goal:0}, S.study); S.log = S.log || {};
   render();
   if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
