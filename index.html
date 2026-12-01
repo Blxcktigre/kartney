@@ -446,31 +446,67 @@ const PALS = [['beige','Beige','#F5EFE6','#8FAE88'],['salbei','Salbei','#E0E8DA'
    Jedes Abzeichen hat ein Symbol (e), einen Namen (n), eine Erklärung (d) und eine Prüfung (t),
    die "wahr" ergibt, sobald es verdient ist. */
 const knowN = () => S.cards.filter(c=>c.status==='know').length;
+const st = k => S.stats[k]||0, bestDay = () => Math.max(0, ...Object.values(S.log).map(l=>l.n||0)), learnDays = () => Object.keys(S.log).length;
+const BADGE_GROUPS = [['lernen','Fleißig lernen'],['serie','Dranbleiben'],['koennen','Das sitzt!'],['runden','Runden und Ziele'],['arten','Lernarten'],['karten','Karten basteln'],['schule','Schule'],['extra','Besonderes']];
 const BADGES = [
-  {id:'first', e:'🌱', n:'Erster Schritt', d:'Die erste Karte gelernt', t:()=>S.reviewed>=1},
-  {id:'r50', e:'🍃', n:'Fleißig', d:'50 Karten gelernt', t:()=>S.reviewed>=50},
-  {id:'r100', e:'🌿', n:'Sehr fleißig', d:'100 Karten gelernt', t:()=>S.reviewed>=100},
-  {id:'r500', e:'🌳', n:'Lernbaum', d:'500 Karten gelernt', t:()=>S.reviewed>=500},
-  {id:'r1000', e:'🏆', n:'Lernheldin', d:'1000 Karten gelernt', t:()=>S.reviewed>=1000},
-  {id:'s3', e:'🔥', n:'Drei am Stück', d:'3 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=3},
-  {id:'s7', e:'🌈', n:'Eine ganze Woche', d:'7 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=7},
-  {id:'s30', e:'👑', n:'Ein ganzer Monat', d:'30 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=30},
-  {id:'days10', e:'🦎', n:'Kartys Liebling', d:'An 10 verschiedenen Tagen gelernt', t:()=>Object.keys(S.log).length>=10},
-  {id:'k10', e:'⭐', n:'Zehn sitzen', d:'10 Karten kannst du', t:()=>knowN()>=10},
-  {id:'k50', e:'🌟', n:'Fünfzig sitzen', d:'50 Karten kannst du', t:()=>knowN()>=50},
-  {id:'k100', e:'💫', n:'Hundert sitzen', d:'100 Karten kannst du', t:()=>knowN()>=100},
-  {id:'perfect', e:'💯', n:'Perfekte Runde', d:'Mindestens 5 Karten und alle gewusst', t:()=>S.stats.perfect>=1},
-  {id:'sprint', e:'🏃‍♀️', n:'Sprinterin', d:'Einen Prüfungs-Sprint geschafft', t:()=>S.stats.sprints>=1},
-  {id:'goal', e:'🎯', n:'Ziel erreicht', d:'Ein Rundenziel geschafft', t:()=>S.stats.goals>=1},
-  {id:'goal5', e:'🏹', n:'Zielstrebig', d:'5 Rundenziele geschafft', t:()=>S.stats.goals>=5},
-  {id:'master', e:'🎓', n:'Fach gemeistert', d:'Alle Karten eines Fachs sitzen', t:()=>S.subjects.some(s=>{ const cs = cardsOfSubject(s.id); return cs.length>=5 && cs.every(c=>c.status==='know'); })},
-  {id:'maker', e:'✂️', n:'Kartenbastlerin', d:'20 Karten angelegt', t:()=>S.cards.length>=20},
-  {id:'typed', e:'✍️', n:'Schreibprofi', d:'20 Antworten selbst geschrieben', t:()=>S.stats.typed>=20},
-  {id:'quiz', e:'🧩', n:'Quizkönigin', d:'20 Quizfragen richtig', t:()=>S.stats.quiz>=20},
-  {id:'artist', e:'🎨', n:'Künstlerin', d:'Eine Karte mit Zeichnung', t:()=>S.cards.some(c=>c.draw)},
-  {id:'grade', e:'📝', n:'Geschafft!', d:'Die erste Note eingetragen', t:()=>S.exams.some(e=>e.grade)},
-  {id:'early', e:'🐦', n:'Frühaufsteherin', d:'Vor 8 Uhr gelernt', t:()=>S.stats.early>=1},
-  {id:'night', e:'🦉', n:'Nachteule', d:'Nach 21 Uhr gelernt', t:()=>S.stats.night>=1}
+  {g:'lernen', id:'first', e:'🌱', n:'Erster Schritt', d:'Die erste Karte gelernt', t:()=>S.reviewed>=1},
+  {g:'lernen', id:'r50', e:'🍃', n:'Fleißig', d:'50 Karten gelernt', t:()=>S.reviewed>=50},
+  {g:'lernen', id:'r100', e:'🌿', n:'Sehr fleißig', d:'100 Karten gelernt', t:()=>S.reviewed>=100},
+  {g:'lernen', id:'r250', e:'🌻', n:'Sonnenblume', d:'250 Karten gelernt', t:()=>S.reviewed>=250},
+  {g:'lernen', id:'r500', e:'🌳', n:'Lernbaum', d:'500 Karten gelernt', t:()=>S.reviewed>=500},
+  {g:'lernen', id:'r1000', e:'🏆', n:'Lernheldin', d:'1000 Karten gelernt', t:()=>S.reviewed>=1000},
+  {g:'lernen', id:'r2500', e:'🚀', n:'Nicht zu stoppen', d:'2500 Karten gelernt', t:()=>S.reviewed>=2500},
+  {g:'lernen', id:'day30', e:'💪', n:'Starker Tag', d:'30 Karten an einem Tag', t:()=>bestDay()>=30},
+  {g:'lernen', id:'day100', e:'🏋️‍♀️', n:'Marathon', d:'100 Karten an einem Tag', t:()=>bestDay()>=100},
+  {g:'serie', id:'s3', e:'🔥', n:'Drei am Stück', d:'3 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=3},
+  {g:'serie', id:'s7', e:'🌈', n:'Eine ganze Woche', d:'7 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=7},
+  {g:'serie', id:'s14', e:'🌙', n:'Zwei Wochen', d:'14 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=14},
+  {g:'serie', id:'s30', e:'👑', n:'Ein ganzer Monat', d:'30 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=30},
+  {g:'serie', id:'s100', e:'💎', n:'Diamant', d:'100 Tage hintereinander gelernt', t:()=>(S.streak.best||0)>=100},
+  {g:'serie', id:'days10', e:'🦎', n:'Kartys Liebling', d:'An 10 verschiedenen Tagen gelernt', t:()=>learnDays()>=10},
+  {g:'serie', id:'days30', e:'📅', n:'Stammgast', d:'An 30 verschiedenen Tagen gelernt', t:()=>learnDays()>=30},
+  {g:'serie', id:'days100', e:'🏡', n:'Hier zu Hause', d:'An 100 verschiedenen Tagen gelernt', t:()=>learnDays()>=100},
+  {g:'serie', id:'comeback', e:'🌤️', n:'Wieder da!', d:'Nach einer Woche Pause weitergelernt', t:()=>st('comeback')>=1},
+  {g:'koennen', id:'k10', e:'⭐', n:'Zehn sitzen', d:'10 Karten kannst du', t:()=>knowN()>=10},
+  {g:'koennen', id:'k50', e:'🌟', n:'Fünfzig sitzen', d:'50 Karten kannst du', t:()=>knowN()>=50},
+  {g:'koennen', id:'k100', e:'💫', n:'Hundert sitzen', d:'100 Karten kannst du', t:()=>knowN()>=100},
+  {g:'koennen', id:'k250', e:'🌠', n:'Sternenhimmel', d:'250 Karten kannst du', t:()=>knowN()>=250},
+  {g:'koennen', id:'crack', e:'🪢', n:'Knoten geplatzt', d:'Eine „Kann ich gar nicht“-Karte gewusst', t:()=>st('cracked')>=1},
+  {g:'koennen', id:'crack10', e:'🔓', n:'Knackerin', d:'10 schwere Karten geknackt', t:()=>st('cracked')>=10},
+  {g:'koennen', id:'combo10', e:'🎳', n:'Alle Neune', d:'10 Karten in Folge gewusst', t:()=>st('combo')>=10},
+  {g:'koennen', id:'combo25', e:'🎯', n:'Volltreffer', d:'25 Karten in Folge gewusst', t:()=>st('combo')>=25},
+  {g:'koennen', id:'master', e:'🎓', n:'Fach gemeistert', d:'Alle Karten eines Fachs sitzen', t:()=>S.subjects.some(s=>{ const cs = cardsOfSubject(s.id); return cs.length>=5 && cs.every(c=>c.status==='know'); })},
+  {g:'runden', id:'perfect', e:'💯', n:'Perfekte Runde', d:'Mindestens 5 Karten und alle gewusst', t:()=>st('perfect')>=1},
+  {g:'runden', id:'perfect5', e:'🥇', n:'Goldrunde', d:'5 perfekte Runden', t:()=>st('perfect')>=5},
+  {g:'runden', id:'sprint', e:'🏃‍♀️', n:'Sprinterin', d:'Einen Prüfungs-Sprint geschafft', t:()=>st('sprints')>=1},
+  {g:'runden', id:'sprint5', e:'⚡', n:'Blitzschnell', d:'5 Prüfungs-Sprints geschafft', t:()=>st('sprints')>=5},
+  {g:'runden', id:'goal', e:'🏁', n:'Ziel erreicht', d:'Ein Rundenziel geschafft', t:()=>st('goals')>=1},
+  {g:'runden', id:'goal5', e:'🏹', n:'Zielstrebig', d:'5 Rundenziele geschafft', t:()=>st('goals')>=5},
+  {g:'runden', id:'goal20', e:'🎖️', n:'Ziel-Profi', d:'20 Rundenziele geschafft', t:()=>st('goals')>=20},
+  {g:'runden', id:'break', e:'☕', n:'Pause verdient', d:'Eine Pause mit dem Lern-Timer gemacht', t:()=>st('breaks')>=1},
+  {g:'arten', id:'typed', e:'✍️', n:'Schreibprofi', d:'20 Antworten selbst geschrieben', t:()=>st('typed')>=20},
+  {g:'arten', id:'typed100', e:'📜', n:'Autorin', d:'100 Antworten selbst geschrieben', t:()=>st('typed')>=100},
+  {g:'arten', id:'quiz', e:'🧩', n:'Quizkönigin', d:'20 Quizfragen richtig', t:()=>st('quiz')>=20},
+  {g:'arten', id:'quiz100', e:'🧠', n:'Superhirn', d:'100 Quizfragen richtig', t:()=>st('quiz')>=100},
+  {g:'arten', id:'modes', e:'🎪', n:'Alles probiert', d:'Umdrehen, Schreiben und Quiz benutzt', t:()=>st('flips')>=1 && st('typed')>=1 && st('quiz')>=1},
+  {g:'karten', id:'maker', e:'✂️', n:'Kartenbastlerin', d:'20 Karten angelegt', t:()=>S.cards.length>=20},
+  {g:'karten', id:'maker50', e:'📚', n:'Kartenstapel', d:'50 Karten angelegt', t:()=>S.cards.length>=50},
+  {g:'karten', id:'maker100', e:'🗂️', n:'Karteikasten', d:'100 Karten angelegt', t:()=>S.cards.length>=100},
+  {g:'karten', id:'import', e:'📸', n:'Vom Blatt zur Karte', d:'Karten aus einem Text angelegt', t:()=>st('imported')>=1},
+  {g:'karten', id:'subj3', e:'🎒', n:'Gut sortiert', d:'3 Fächer angelegt', t:()=>S.subjects.filter(s=>!s.demo).length>=3},
+  {g:'karten', id:'artist', e:'🎨', n:'Künstlerin', d:'Eine Karte mit Zeichnung', t:()=>S.cards.some(c=>c.draw)},
+  {g:'karten', id:'artist5', e:'🖍️', n:'Malstunde', d:'5 Karten mit Zeichnung', t:()=>S.cards.filter(c=>c.draw).length>=5},
+  {g:'karten', id:'pic', e:'🖼️', n:'Bilderbuch', d:'Eine Karte mit Bild', t:()=>S.cards.some(c=>c.img)},
+  {g:'karten', id:'star5', e:'🔖', n:'Sternchen', d:'5 Karten mit Stern markiert', t:()=>S.cards.filter(c=>c.star).length>=5},
+  {g:'schule', id:'exam', e:'🗓️', n:'Gut geplant', d:'Den ersten Termin eingetragen', t:()=>S.exams.length>=1},
+  {g:'schule', id:'plan', e:'📖', n:'Lernplan', d:'Lerntage für einen Termin geplant', t:()=>S.exams.some(e=>(e.planDays||[]).length)},
+  {g:'schule', id:'grade', e:'📝', n:'Geschafft!', d:'Die erste Note eingetragen', t:()=>S.exams.some(e=>e.grade)},
+  {g:'schule', id:'grade5', e:'🧾', n:'Notensammlerin', d:'5 Noten eingetragen', t:()=>S.exams.filter(e=>e.grade).length>=5},
+  {g:'schule', id:'grade1', e:'🥳', n:'Eins!', d:'Eine Eins geschrieben', t:()=>S.exams.some(e=>{ const n = gradeNum(e.grade); return n!=null && n<1.5; })},
+  {g:'extra', id:'early', e:'🐦', n:'Frühaufsteherin', d:'Vor 8 Uhr gelernt', t:()=>st('early')>=1},
+  {g:'extra', id:'night', e:'🦉', n:'Nachteule', d:'Nach 21 Uhr gelernt', t:()=>st('night')>=1},
+  {g:'extra', id:'weekend', e:'🛋️', n:'Wochenend-Heldin', d:'Am Wochenende gelernt', t:()=>st('weekend')>=1},
+  {g:'extra', id:'color', e:'🦋', n:'Farbenfroh', d:'Eine andere Farbwelt ausgesucht', t:()=>PALETTE!=='beige'}
 ];
 /* Schaut nach, ob neue Abzeichen verdient sind, und gibt die neuen zurück */
 function checkBadges(){ const neu = []; for (const b of BADGES){ if (!S.badges[b.id] && b.t()){ S.badges[b.id] = dayStr(); neu.push(b); } } return neu; }
@@ -730,7 +766,7 @@ const PAGES = {
   badges(){ const got = BADGES.filter(b=>S.badges[b.id]);
     return `<div class="topbar"><button class="iconbtn" data-a="tab" data-k="home">‹</button><h1>Abzeichen</h1></div>
       ${mascot(got.length===BADGES.length ? 'Du hast alle gesammelt. Ich platze vor Stolz! 💚' : got.length ? `Schon ${got.length} von ${BADGES.length} gesammelt. Weiter so! 🌟` : 'Hier klebe ich deine Abzeichen ein. Das erste gibt es schon nach einer Karte! 🌱')}
-      <div class="box"><div class="stickers">${BADGES.map(b=>stickerHtml(b, !!S.badges[b.id])).join('')}</div></div>`; },
+      ${BADGE_GROUPS.map(([g,l])=>{ const bs = BADGES.filter(b=>b.g===g); return `<h2>${l} <span class="muted small" style="font-weight:600">· ${bs.filter(b=>S.badges[b.id]).length} von ${bs.length}</span></h2><div class="box"><div class="stickers">${bs.map(b=>stickerHtml(b, !!S.badges[b.id])).join('')}</div></div>`; }).join('')}`; },
 
   /* --- Termine --- */
   exams(){
@@ -886,7 +922,7 @@ function tick(){ const left = tm.end - Date.now();
   if (tm.phase==='work'){ const el = $('#tmChip'); if (el) el.textContent = '⏱️ '+mmss(left); if (left<=0) startBreak(); return; }
   const cl = $('#brC'); if (cl) cl.textContent = mmss(left);
   if (left<=0 && $('#brB')){ $('#brT').textContent = 'Weiter geht’s! 🌿'; $('#brP').textContent = 'Die Pause ist vorbei. Ich freu mich auf die nächste Runde!'; $('#brB').textContent = 'Weiter lernen'; } }
-function startBreak(){ tm.phase = 'break'; tm.end = Date.now()+BREAK_MIN*60000; const el = $('#break');
+function startBreak(){ S.stats.breaks = st('breaks')+1; save(); noteBadges(); tm.phase = 'break'; tm.end = Date.now()+BREAK_MIN*60000; const el = $('#break');
   el.innerHTML = `<div class="in">${chameleon()}<h1 id="brT">Zeit für eine Pause ☕</h1><div class="clock" id="brC">${mmss(BREAK_MIN*60000)}</div><p class="muted" id="brP">${pick(TIPS)}</p><div style="height:10px"></div><button class="btn block" data-a="endBreak" id="brB">Pause überspringen</button></div>`;
   el.classList.add('on'); }
 /* Am Ende einer Runde: zählen, was für die Abzeichen wichtig ist */
@@ -903,8 +939,10 @@ function startSession(cards, opt={}){ if(!cards.length) return toast('Keine Kart
   if (S.study.timer){ if (!tm.on) startTimer(); } else stopTimer();
   go('session'); }
 function flip(){ sess.flipped = !sess.flipped; $('#flip')?.classList.toggle('on', sess.flipped); if(sess.flipped){ sess.seen = true; $('#rate')?.classList.remove('off'); } }
+const h0 = (c, status) => c.status==='no' && status==='know';
 function rate(status){
   const c = card(sess.queue[sess.i]); if(!c || sess.busy) return; sess.busy = true;
+  if (h0(c, status)) S.stats.cracked = st('cracked')+1;
   const h = {id:c.id, status, prev:{status:c.status, due:c.due, lv:c.lv, last:c.last}, prevLast:sess.last[c.id], prevStreak:{...S.streak}, combo:sess.combo, react:sess.react, ins:-1};
   c.status = status; c.last = Date.now(); sess.last[c.id] = status; S.reviewed++;
   /* Im Sprint bleibt der normale Lernplan unberührt, damit man beliebig oft wiederholen kann */
@@ -915,9 +953,12 @@ function rate(status){
   else if (S.settings.requeue && status==='no' && (sess.again[c.id]||0) < 2){ gap = 4; }
   if (gap){ h.ins = Math.min(sess.i+1+gap, sess.queue.length); sess.queue.splice(h.ins, 0, c.id); sess.again[c.id] = (sess.again[c.id]||0)+1; }
   const today = dayStr(), l = S.log[today] || (S.log[today] = {n:0,know:0,repeat:0,no:0}); l.n++; l[status]++;
+  if (S.streak.last && daysUntil(S.streak.last)<=-7) S.stats.comeback = st('comeback')+1;
   if (S.streak.last !== today){ S.streak.count = (S.streak.last && daysUntil(S.streak.last)===-1) ? S.streak.count+1 : 1; S.streak.last = today; S.streak.best = Math.max(S.streak.best||0, S.streak.count); }
   /* Karty reagiert */
-  sess.combo = status==='know' ? sess.combo+1 : 0;
+  sess.combo = status==='know' ? sess.combo+1 : 0; S.stats.combo = Math.max(st('combo'), sess.combo);
+  if (!sess.shown && !sess.pick) S.stats.flips = st('flips')+1;
+  if ([0,6].includes(new Date().getDay())) S.stats.weekend = st('weekend')+1;
   sess.react = status==='know' ? {text: sess.combo>=3 ? `${sess.combo} in Folge! 🔥` : pick(['Super! 🌟','Jaaa! 💚','Stark gemacht!','Die sitzt! ✨'])}
     : status==='repeat' ? {text: pick(['Fast! Das wird. 🌱','Nah dran! Gleich klappt’s.']), color:['#EBCB85','#CFA956']}
     : {text: gap ? 'Macht nichts, die kommt gleich nochmal. 🤍' : 'Macht nichts, wir üben das. 🤍', color:['#EBBFB3','#D49A8C']};
@@ -1054,7 +1095,7 @@ function updateImportPreview(){ const el = $('#imp'); if(!el) return; const cs =
 const A = {
   tab: d => go(d.k),
   setTheme(d){ THEME = d.k; try{ localStorage.setItem('kartney-theme', THEME); }catch(e){} applyTheme(THEME); render(); },
-  setPalette(d){ PALETTE = d.k; try{ localStorage.setItem('kartney-palette', PALETTE); }catch(e){} document.documentElement.dataset.palette = PALETTE; applyTheme(THEME); render(); },
+  setPalette(d){ PALETTE = d.k; try{ localStorage.setItem('kartney-palette', PALETTE); }catch(e){} document.documentElement.dataset.palette = PALETTE; applyTheme(THEME); render(); noteBadges(); },
   openBadges(){ go('badges'); },
   close: closeSheet,
   askYes(){ const f = askYes; askYes = null; closeSheet(); if (f) f(); },
@@ -1072,7 +1113,7 @@ const A = {
   pickEmoji(d, el){ $('#f_emoji').dataset.v = d.e; $('#f_emoji').querySelectorAll('button').forEach(b=>b.style.outline=''); el.style.outline='3px solid var(--accent)'; },
   pickColor(d, el){ $('#f_color').dataset.v = d.c; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
   saveSubject(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
-    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; s.color = okColor($('#f_color').dataset.v); delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); },
+    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; s.color = okColor($('#f_color').dataset.v); delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); noteBadges(); },
   delSubject(d){ const n = cardsOfSubject(d.id).length; ask(`Fach wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' dabei verloren.' : ''}`, 'Fach löschen', () => {
     const tids = new Set(topicsOf(d.id).map(t=>t.id)); S.cards = S.cards.filter(c=>!tids.has(c.topicId)); S.topics = S.topics.filter(t=>t.subjectId!==d.id); S.subjects = S.subjects.filter(s=>s.id!==d.id);
     S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); go('subjects'); }); },
@@ -1156,7 +1197,7 @@ const A = {
   saveDraft(){ syncDraft(); const cs = imp.cards.filter(c=>c.front && c.back); if(!cs.length) return toast('Keine Karte ausgefüllt'); let last;
     for(const x of cs){ const t = findOrCreate(x.subject||'Unsortiert', x.topic||'Allgemein'); last = t;
       S.cards.push({id:uid(), topicId:t.id, front:x.front, back:x.back, status:'new', img:'', imgSide:'back', created:Date.now()}); }
-    save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); },
+    S.stats.imported = st('imported')+cs.length; save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); noteBadges(); },
   copyPrompt(){ const done = () => toast('Anweisung kopiert ✓');
     if(navigator.clipboard?.writeText) navigator.clipboard.writeText(PROMPT).then(done, fallback); else fallback();
     function fallback(){ const r = document.createRange(); r.selectNodeContents($('#prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand('copy'); done(); }catch(e){ toast('Text ist markiert, bitte kopieren'); } } },
