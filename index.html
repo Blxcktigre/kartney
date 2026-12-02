@@ -165,6 +165,12 @@ nav button.on span{filter:none;opacity:1;transform:translateY(-1px) scale(1.18)}
 nav button.on::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:4px;border-radius:0 0 4px 4px;background:var(--accent)}
 /* Rückmeldung beim Antippen */
 nav button:active{transform:scale(.92);background:var(--bg2)}
+/* Schnell-Knopf: von überall eine neue Karte anlegen */
+#fab{position:fixed;right:max(16px, calc(50vw - 524px));bottom:calc(78px + env(safe-area-inset-bottom));z-index:19;width:58px;height:58px;border-radius:50%;
+  background:var(--accent);color:var(--on-accent);font-size:32px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 20px rgba(0,0,0,.22);transition:transform .12s}
+#fab:active{transform:scale(.92)}
+body.studying #fab,body.nofab #fab{display:none}
 body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 
 /* ===== MASKOTTCHEN ===== */
@@ -382,7 +388,7 @@ pre.prompt{white-space:pre-wrap;background:var(--bg2);border-radius:16px;padding
 .dots5{display:flex;gap:6px;justify-content:center;margin:16px 0}
 .dots5 i{width:8px;height:8px;border-radius:50%;background:var(--line)} .dots5 i.on{background:var(--accent);width:20px;border-radius:8px}
 @media print{
-  nav,#toast,#sheet,#confetti,#break,#draw,.noprint,.madewith{display:none!important}
+  nav,#fab,#toast,#sheet,#confetti,#break,#draw,.noprint,.madewith{display:none!important}
   body{background:#fff;color:#000} #app{max-width:none;padding:0;zoom:1} .view{animation:none}
   .box{box-shadow:none;border:1px solid #bbb;break-inside:avoid;background:#fff}
 }
@@ -409,6 +415,7 @@ pre.prompt{white-space:pre-wrap;background:var(--bg2);border-radius:16px;padding
 </head>
 <body>
 <div id="app"><div class="empty">Kartney lädt …</div></div>
+<button id="fab" data-a="quickCard" aria-label="Neue Karte anlegen" title="Neue Karte">＋</button>
 <nav><div class="in" id="nav"></div></nav>
 <div id="sheet"><div class="panel" id="panel"></div></div>
 <div id="toast"></div>
@@ -796,7 +803,7 @@ function render(){
   const tab = {subject:'subjects', topic:'subjects', session:'study', done:'study', stats:'more', badges:'more', read:'subjects'}[route.name] || route.name;
   if (tm.on && route.name!=='session' && route.name!=='done') stopTimer();   /* Timer läuft nur beim Lernen */
   $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
-  document.body.classList.toggle('studying', route.name==='session'); applyKartyColor();
+  document.body.classList.toggle('studying', route.name==='session'); document.body.classList.toggle('nofab', ['done','read'].includes(route.name) || !!pickIds); applyKartyColor();
   $('#app').innerHTML = `<div class="view ${['session','done','more'].includes(route.name)?'narrow':''}">${PAGES[route.name]()}${route.name==='session' ? '' : `<p class="madewith" data-a="secret">Gemacht mit ❤️ für ${esc(S.name)}</p>`}</div>`;
   if (route.name==='session') bindCard();
   /* An einem besonderen Tag regnet es beim ersten Öffnen Konfetti */
@@ -1464,9 +1471,14 @@ const A = {
   moveTopic(d){ const t = topic(d.id), sib = topicsOf(t.subjectId), i = sib.indexOf(t), o = sib[i+Number(d.dir)]; if (!o) return toast(Number(d.dir)<0 ? 'Das Thema steht schon ganz oben' : 'Das Thema steht schon ganz unten');
     const a = S.topics.indexOf(t), b = S.topics.indexOf(o); [S.topics[a], S.topics[b]] = [S.topics[b], S.topics[a]]; save(); closeSheet(); go('subject', {id:t.subjectId}); },
 
+  /* Schnell-Knopf: neue Karte von überall. Vorausgewählt ist das offene Thema, sonst das zuletzt benutzte. */
+  quickCard(){ if(!S.topics.length){ go('subjects'); return toast('Lege zuerst ein Fach und ein Thema an 🌿'); }
+    const here = route.name==='topic' ? route.id : route.name==='subject' ? topicsOf(route.id)[0]?.id : '';
+    A.editCard({tid: topic(here) ? here : topic(S.lastTopic) ? S.lastTopic : S.topics[0].id, pick:1}); },
   /* Karte anlegen / bearbeiten */
   editCard(d){ const c = d.id && card(d.id); draftImg = c?.img || ''; draftDraw = c?.draw || '';
     sheet(`${sheetHead(c?'Karte bearbeiten':'Neue Karte')}
+      ${!c&&d.pick?`<label>Wohin? (Fach · Thema)</label><select id="f_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
       <label>Vorderseite (Frage oder Begriff)</label><textarea id="f_front" rows="2" style="min-height:64px" autofocus>${esc(c?.front||'')}</textarea>
       <label>Rückseite (Antwort)</label><textarea id="f_back" rows="5" placeholder="Tipp: Zeilen mit „- “ werden zu Stichpunkten">${esc(c?.back||'')}</textarea>
       <label>Bild (optional)</label><div class="row"><button class="btn ghost sm" data-a="pickImg">🖼️ Bild wählen</button>
@@ -1477,9 +1489,9 @@ const A = {
       <button class="check ${c?.star?'on':''}" id="f_star" data-a="starField" style="margin-top:8px"><span class="cb">${c?.star?'✓':''}</span><span class="grow">⭐ Mit Stern markieren <span class="muted small">(zum gezielten Üben)</span></span></button>
       ${c?`<label>Thema</label><select id="f_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===c.topicId?'selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
       ${c?`<label>Stapel <span class="muted" style="font-weight:500">· ${dueLabel(c)}</span></label><div class="seg">${['new','no','repeat','know'].map(k=>`<button class="${(c.status||'new')===k?'on':''}" data-a="setStatus" data-k="${k}" style="font-size:12.5px">${{new:'Neu',no:'Gar nicht',repeat:'Nochmal',know:'Kann ich'}[k]}</button>`).join('')}</div><input type="hidden" id="f_status" value="${c.status||'new'}">`:''}
-      <div style="height:16px"></div><button class="btn block" data-a="saveCard" data-id="${c?.id||''}" data-tid="${d.tid||c?.topicId||''}">Speichern</button>
+      <div style="height:16px"></div><button class="btn block" data-a="saveCard" data-id="${c?.id||''}" data-tid="${d.tid||c?.topicId||''}" data-pick="${d.pick||''}">Speichern</button>
       ${c?`<div style="height:8px"></div><div class="row"><button class="btn ghost grow sm" data-a="dupCard" data-id="${c.id}">Duplizieren</button><button class="btn danger grow sm" data-a="delCard" data-id="${c.id}">Löschen</button></div>`
-         :`<div style="height:8px"></div><button class="btn ghost block" data-a="saveCard" data-tid="${d.tid}" data-more="1">Speichern &amp; nächste Karte</button>`}`); },
+         :`<div style="height:8px"></div><button class="btn ghost block" data-a="saveCard" data-tid="${d.tid}" data-more="1" data-pick="${d.pick||''}">Speichern &amp; nächste Karte</button>`}`); },
   setStatus(d, el){ $('#f_status').value = d.k; el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
   pickImg(){ $('#f_img').click(); },
   rmImg(){ draftImg=''; $('#imgprev').innerHTML=''; },
@@ -1494,10 +1506,11 @@ const A = {
   drawDone(){ draftDraw = pad.blank ? '' : $('#pad').toDataURL('image/png'); A.drawCancel(); const p = $('#drawprev'); if (p) p.innerHTML = drawPrev(); },
   rmDraw(){ draftDraw = ''; $('#drawprev').innerHTML = ''; },
   saveCard(d){ const front = $('#f_front').value.trim(), back = $('#f_back').value.trim(); if(!front||!back) return toast('Bitte Vorder- und Rückseite ausfüllen');
-    let c = d.id && card(d.id); if(!c){ c = {id:uid(), topicId:d.tid, status:'new', created:Date.now()}; S.cards.push(c); }
+    let c = d.id && card(d.id); if(!c){ const tid = ($('#f_topic') && topic($('#f_topic').value)) ? $('#f_topic').value : d.tid; if(!topic(tid)) return toast('Bitte ein Thema auswählen');
+      c = {id:uid(), topicId:tid, status:'new', created:Date.now()}; S.cards.push(c); S.lastTopic = tid; }
     const moved = $('#f_topic') && topic($('#f_topic').value) && $('#f_topic').value!==c.topicId; if (moved) c.topicId = $('#f_topic').value;
     c.front = front; c.back = back; c.img = draftImg; c.draw = draftDraw; c.hint = $('#f_hint').value.trim(); c.star = $('#f_star').classList.contains('on'); c.imgSide = $('#f_side').value; if($('#f_status') && $('#f_status').value !== (c.status||'new')){ c.status = $('#f_status').value; c.due = dayStr(); c.lv = c.status==='know' ? 1 : 0; } save();
-    if(d.more){ toast('Gespeichert 🌿'); A.editCard({tid:d.tid}); render(); } else { closeSheet(); render(); if (moved) toast('Karte verschoben nach „'+topic(c.topicId).name+'“'); }
+    if(d.more){ toast(d.pick ? 'Gespeichert in „'+topic(c.topicId).name+'“ 🌿' : 'Gespeichert 🌿'); A.editCard({tid:c.topicId, pick:d.pick}); render(); } else if(d.pick && !d.id){ closeSheet(); render(); toast('Gespeichert in „'+topic(c.topicId).name+'“ 🌿'); } else { closeSheet(); render(); if (moved) toast('Karte verschoben nach „'+topic(c.topicId).name+'“'); }
     noteBadges(); },
   delCard(d){ ask('Karte wirklich löschen? Sie bleibt 30 Tage im Papierkorb.', 'Karte löschen', () => { const c = card(d.id); if (c) toTrash('card', c.front, {cards:[c]}); S.cards = S.cards.filter(c=>c.id!==d.id); save(); render(); toast('In den Papierkorb gelegt'); }); },
   dupCard(d){ const c = card(d.id); if(!c) return; const n = {...c, id:uid(), status:'new', lv:0, miss:0, star:false, created:Date.now()}; delete n.due; delete n.last;
