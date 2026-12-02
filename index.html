@@ -813,9 +813,6 @@ const PAGES = {
         <pre class="prompt" id="prompt">${esc(PROMPT)}</pre>
         <div class="row"><button class="btn grow" data-a="copyPrompt">Anweisung kopieren</button><button class="btn ghost grow" data-a="importText">Antwort einfügen</button></div></div>
       <div class="row"><button class="btn ghost grow" data-a="openStats">📊 Statistik</button><button class="btn ghost grow" data-a="openBadges">🏅 Abzeichen</button></div>
-      <h2>💌 Kleine Extras</h2>
-      <div class="box"><p class="small muted">An besonderen Tagen begrüßt Karty dich mit einem eigenen Satz und Konfetti.</p>
-        <button class="btn ghost block" data-a="editSpecials">🎉 Besondere Tage (${S.specials.length})</button></div>
       <h2>💾 Sichern &amp; Übertragen</h2>
       <div class="box"><p class="small muted">Deine Karten liegen nur auf diesem Gerät. Mit „Exportieren“ speicherst du eine Datei. Auf einem anderen Gerät holst du sie mit „Importieren“ wieder rein, zum Beispiel vom Handy auf den Laptop.</p>
         <div class="row"><button class="btn grow" data-a="exportData">Exportieren</button><button class="btn ghost grow" data-a="importData">Importieren</button></div>
@@ -1225,13 +1222,18 @@ const A = {
     else { sess.react = {text:'Das war es leider nicht. Die richtige Antwort ist grün. 🤍', color:['#EBBFB3','#D49A8C']}; render(); } },
   quizNext(){ rate('no'); },
   /* Zettelchen: Der Zugang ist versteckt. Fünfmal schnell auf die Fußzeile "Gemacht mit ❤️" tippen öffnet ihn. */
-  secret(){ const now = Date.now(); secretTaps = secretTaps.filter(t=>now-t<2500); secretTaps.push(now); if (secretTaps.length>=5){ secretTaps = []; A.editNotes(); } },
+  secret(){ const now = Date.now(); secretTaps = secretTaps.filter(t=>now-t<2500); secretTaps.push(now); if (secretTaps.length>=5){ secretTaps = []; A.secretMenu(); } },
+  secretMenu(){ sheet(`${sheetHead('🤫 Geheimes Fach')}
+      <p class="small muted">Hier legst du kleine Überraschungen an. Dieses Fenster findet nur, wer fünfmal schnell auf „Gemacht mit ❤️“ tippt.</p>
+      <button class="btn ghost block" data-a="editNotes">💌 Zettelchen (${S.notes.length})</button><div style="height:8px"></div>
+      <button class="btn ghost block" data-a="editSpecials">🎉 Besondere Tage (${S.specials.length})</button>
+      <div style="height:16px"></div><button class="btn block" data-a="close">Fertig</button>`); },
   editNotes(){ sheet(`${sheetHead('💌 Zettelchen')}
       <p class="small muted">Kleine Nachrichten, die nach einer Lernrunde auf einem gelben Zettel auftauchen. Jedes Mal wird eines zufällig ausgesucht.</p>
       ${S.notes.map(n=>`<div class="row" style="margin-bottom:8px;align-items:flex-start"><span class="grow" style="white-space:pre-line">${esc(n.text)}</span><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="delNote" data-id="${n.id}" title="Löschen">✕</button></div>`).join('') || '<p class="muted small">Noch kein Zettelchen geschrieben.</p>'}
       <label>Neues Zettelchen</label><textarea id="n_text" rows="3" maxlength="240" placeholder="z. B. Ich bin stolz auf dich!"></textarea>
       <div style="height:10px"></div><button class="btn ghost block sm" data-a="addNote">＋ Zettelchen hinzufügen</button>
-      <div style="height:16px"></div><button class="btn block" data-a="closeSchedule">Fertig</button>`); },
+      <div style="height:16px"></div><button class="btn block" data-a="secretMenu">Zurück</button>`); },
   addNote(){ const text = $('#n_text').value.trim(); if(!text) return toast('Bitte erst etwas schreiben'); S.notes.push({id:uid(), text}); save(); A.editNotes(); },
   delNote(d){ S.notes = S.notes.filter(n=>n.id!==d.id); save(); A.editNotes(); },
   /* Besondere Tage */
@@ -1241,7 +1243,7 @@ const A = {
       <label>Neuer Tag</label><input type="date" id="sp_date">
       <label>Was soll Karty sagen?</label><input type="text" id="sp_text" maxlength="120" placeholder="z. B. Alles Liebe zum Geburtstag!">
       <div style="height:10px"></div><button class="btn ghost block sm" data-a="addSpecial">＋ Tag hinzufügen</button>
-      <div style="height:16px"></div><button class="btn block" data-a="closeSchedule">Fertig</button>`); },
+      <div style="height:16px"></div><button class="btn block" data-a="secretMenu">Zurück</button>`); },
   addSpecial(){ const date = $('#sp_date').value, text = $('#sp_text').value.trim(); if(!date||!text) return toast('Bitte Datum und Satz eingeben'); S.specials.push({id:uid(), date:date.slice(5), text}); save(); A.editSpecials(); },
   delSpecial(d){ S.specials = S.specials.filter(x=>x.id!==d.id); save(); A.editSpecials(); },
   toggleRequeue(){ S.settings.requeue = !S.settings.requeue; save(); render(); },
