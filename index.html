@@ -157,6 +157,37 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 .bubble{position:relative;background:var(--card);border-radius:20px 20px 20px 6px;padding:11px 14px;box-shadow:var(--shadow);font-weight:600;margin-bottom:26px}
 .cham-eye{animation:blink 5s infinite;transform-origin:90px 48px}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+/* Karty zum Anfassen: antippen, streicheln, füttern, schlafen */
+.karty{position:relative;flex:none;display:block;background:none;border:0;padding:0;margin:0;color:var(--muted);touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;line-height:0}
+.karty svg{overflow:visible;display:block}
+.karty.hop{animation:khop .55s ease}
+@keyframes khop{0%,100%{transform:none}35%{transform:translateY(-14px) rotate(-6deg)}70%{transform:translateY(0) rotate(3deg)}}
+.karty.wig{animation:kwig .6s ease}
+@keyframes kwig{0%,100%{transform:none}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.cham-lid,.cham-joy,.cham-frown,.cham-z{opacity:0}
+.cham-pupil{transition:transform .18s ease-out}
+.cham-tongue{stroke-dasharray:32;stroke-dashoffset:32}
+svg.sleep .cham-eye,svg.oops .cham-eye,svg.pet .cham-eye{opacity:0}
+svg.sleep .cham-lid,svg.oops .cham-lid{opacity:1}
+svg.pet .cham-joy{opacity:1}
+svg.sad .cham-mouth,svg.oops .cham-mouth{opacity:0}
+svg.sad .cham-frown,svg.oops .cham-frown{opacity:1}
+svg.sad{filter:saturate(.5)}
+.mascot svg.sleep{animation-duration:7s}
+.mascot svg.happy{animation:kwig .9s ease-in-out infinite}
+svg.sleep .cham-z{animation:zzz 3s ease-in-out infinite}
+svg.sleep .cham-z.z2{animation-delay:1s} svg.sleep .cham-z.z3{animation-delay:2s}
+@keyframes zzz{0%{opacity:0;transform:translate(0,6px)}30%{opacity:.85}100%{opacity:0;transform:translate(6px,-10px)}}
+svg.eat .cham-tongue{animation:tongue .55s ease}
+@keyframes tongue{0%,100%{stroke-dashoffset:32}40%,60%{stroke-dashoffset:0}}
+.kheart{position:absolute;left:50%;top:8%;font-size:18px;pointer-events:none;line-height:1;animation:kheart 1s ease-out forwards}
+@keyframes kheart{from{opacity:1;transform:translate(var(--dx,0),0) scale(.6)}to{opacity:0;transform:translate(var(--dx,0),-46px) scale(1.25)}}
+.treat{position:fixed;left:0;top:0;z-index:90;font-size:24px;pointer-events:none;line-height:1;transition:transform .5s cubic-bezier(.3,.7,.4,1)}
+.kbar{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.kbar .chip{min-height:38px;cursor:pointer;background:var(--card);box-shadow:var(--shadow);color:inherit}
+.kbar .chip:active{transform:scale(.96)}
+.kbar .chip.dim{opacity:.55}
+.kbar .smile{font-size:26px;min-width:58px;min-height:50px;justify-content:center}
 
 /* ===== LERNMODUS ===== */
 .stage{perspective:1400px;height:min(52vh,460px);margin:14px 0 26px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -172,6 +203,10 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 .gcard.g1{transform:translateY(10px) scale(.955);opacity:.75} .gcard.g2{transform:translateY(20px) scale(.91);opacity:.45}
 .react{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:54px}
 .react svg{width:62px;height:52px;flex:none;animation:hop .5s ease}
+.react svg.cheer,.react svg.clap{animation:khop .6s ease 2}
+.react svg.oops{animation:kwig .5s ease}
+.react .karty.cheer::after,.react .karty.clap::after{content:'✨';position:absolute;right:-6px;top:-8px;font-size:18px;line-height:1;animation:kheart 1.1s ease-out forwards}
+.react .karty.clap::after{content:'👏'}
 .react span{background:var(--card);border-radius:16px 16px 16px 5px;padding:8px 12px;font-weight:600;font-size:14.5px;box-shadow:var(--shadow);animation:fadeUp .3s ease both}
 @keyframes hop{0%{transform:translateY(0)}40%{transform:translateY(-9px) rotate(-4deg)}100%{transform:translateY(0)}}
 .goal{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -513,6 +548,7 @@ const TOUR = [
   ['🎛️','Lernen, wie du magst','Du kannst die Antwort auch schreiben, ein Quiz machen oder Lücken füllen. Kurz vor einer Arbeit hilft der Prüfungs-Sprint. Der Lern-Timer erinnert dich an Pausen.'],
   ['📅','Termine','Trag Arbeiten, Tests, Vorträge und Prüfungen ein. Ich zähle die Tage, plane Lerntage mit dir und merke mir deine Noten. Sonntags gibt es einen Wochenrückblick.'],
   ['🏅','Abzeichen','Fürs Lernen sammelst du Abzeichen in deinem Stickeralbum. Das erste gibt es schon nach der ersten Karte!'],
+  ['🦎','Ich mag Gesellschaft','Tippe mich an oder streichle mich. Wenn du mich gedrückt hältst, wechsle ich die Farbe. Nach jeder Lernrunde bekomme ich einen Leckerbissen von dir. Nachts schlafe ich, aber für dich wache ich gern auf.'],
   ['💾','Ganz wichtig: Sichern','Deine Karten liegen nur auf diesem Gerät. Tippe unter „Mehr“ ab und zu auf „Exportieren“, dann geht nichts verloren. Ich erinnere dich daran. Mit der Datei holst du deine Karten auch aufs iPad oder den Laptop.'],
   ['🎨','Mach es dir gemütlich','Unter „Mehr“ findest du Farbwelten, den Dunkelmodus und die Schriftgröße. Dort kannst du dir diese Einführung auch nochmal ansehen. Los geht’s, ich freu mich auf dich! 💚']
 ];
@@ -617,9 +653,9 @@ const specialsToday = () => S.specials.filter(x=>x.date===dayStr().slice(5));
 const fmtSpecial = d => { const [m,t] = d.split('-').map(Number); return t+'. '+MONTHS[m-1]; };
 
 /* Das Chamäleon. Die Farbe kommt aus einer Variable, deshalb kann es die Farbe wechseln. */
-function chameleon(color){
+function chameleon(color, mood=''){
   const st = color ? `style="--cham:${color[0]};--cham-d:${color[1]}"` : '';
-  return `<svg viewBox="0 0 124 104" ${st} aria-hidden="true">
+  return `<svg class="${mood}" viewBox="0 0 124 104" ${st} aria-hidden="true">
     <path d="M6 88 Q62 80 118 88" fill="none" stroke="#B79A7E" stroke-width="6" stroke-linecap="round"/>
     <path d="M104 86 q8 -12 14 -6 q-4 8 -14 6z" fill="#A9C99F"/>
     <path d="M34 66 Q12 70 12 52 Q12 38 25 38 Q35 38 35 48 Q35 55 28 55 Q23 55 24 50" fill="none" stroke="var(--cham)" stroke-width="8" stroke-linecap="round"/>
@@ -628,12 +664,81 @@ function chameleon(color){
     <path d="M74 42 Q84 20 100 40 Z" fill="var(--cham-d)"/>
     <ellipse cx="88" cy="52" rx="19" ry="16" fill="var(--cham)"/>
     <circle cx="45" cy="55" r="3" fill="#fff" opacity=".45"/><circle cx="57" cy="50" r="3.6" fill="#fff" opacity=".45"/><circle cx="66" cy="60" r="2.6" fill="#fff" opacity=".45"/><circle cx="52" cy="66" r="2.4" fill="#fff" opacity=".45"/>
-    <g class="cham-eye"><circle cx="90" cy="48" r="8.5" fill="#F4F8EF"/><circle cx="91.5" cy="48" r="4.6" fill="#56463B"/><circle cx="93" cy="46.3" r="1.6" fill="#fff"/></g>
+    <g class="cham-eye"><circle cx="90" cy="48" r="8.5" fill="#F4F8EF"/><g class="cham-pupil"><circle cx="91.5" cy="48" r="4.6" fill="#56463B"/><circle cx="93" cy="46.3" r="1.6" fill="#fff"/></g></g>
+    <path class="cham-lid" d="M83 48 Q90 54 97 48" fill="none" stroke="#56463B" stroke-width="2.4" stroke-linecap="round"/>
+    <path class="cham-joy" d="M83 50 Q90 43 97 50" fill="none" stroke="#56463B" stroke-width="2.4" stroke-linecap="round"/>
     <ellipse cx="80" cy="60" rx="4.2" ry="2.6" fill="#EBBFB3" opacity=".9"/>
-    <path d="M93 61 Q99 65 104 59" fill="none" stroke="#56463B" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="cham-tongue" d="M104 60 Q114 58 121 46" fill="none" stroke="#E58B8B" stroke-width="3.6" stroke-linecap="round"/>
+    <path class="cham-mouth" d="M93 61 Q99 65 104 59" fill="none" stroke="#56463B" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="cham-frown" d="M93 64 Q99 59 104 63" fill="none" stroke="#56463B" stroke-width="2.2" stroke-linecap="round"/>
+    <text class="cham-z" x="103" y="30" font-size="11" font-weight="800" fill="currentColor">z</text><text class="cham-z z2" x="110" y="20" font-size="14" font-weight="800" fill="currentColor">z</text><text class="cham-z z3" x="116" y="9" font-size="17" font-weight="800" fill="currentColor">Z</text>
   </svg>`;
 }
-const mascot = (msg, cls='', color) => `<div class="mascot ${cls}">${chameleon(color)}<div class="bubble">${msg}</div></div>`;
+/* Karty als Knopf: so kann man es antippen, streicheln und gedrückt halten */
+const kartyBtn = (color, mood='') => `<button type="button" class="karty ${mood}" data-a="kartyTap" aria-label="Karty antippen">${chameleon(color, mood)}</button>`;
+const mascot = (msg, cls='', color, mood='') => `<div class="mascot ${cls}">${kartyBtn(color, mood)}<div class="bubble">${msg}</div></div>`;
+
+/* ----- Karty lebt: Farbe, Stimmung, Sprüche, Erinnerungen, Leckerbissen ----- */
+const K = () => S.karty || (S.karty = {color:0, treats:1, fed:0, pets:0, taps:0});
+const KCOLS = [null, ['#EBB7C2','#D08F9E'], ['#C3B4E0','#9E8CC4'], ['#A7C8E0','#7FA6C4'], ['#9AD3C8','#6FB3A6'], ['#EBCB85','#CFA956'], ['#F0B594','#D4906B']];
+const KNAMES = ['', 'rosa', 'lila', 'himmelblau', 'türkis', 'sonnengelb', 'pfirsichfarben'];
+function applyKartyColor(){ const c = KCOLS[K().color||0], st = document.documentElement.style;
+  if (c){ st.setProperty('--cham', c[0]); st.setProperty('--cham-d', c[1]); } else { st.removeProperty('--cham'); st.removeProperty('--cham-d'); } }
+let kAwake = false, kIdx = 0, kSay = '', kSkipUntil = 0, kLast = '';
+function kartyMood(){ const h = new Date().getHours();
+  if ((h>=22 || h<6) && !kAwake) return 'sleep';
+  if (S.streak.last && S.streak.last!==dayStr() && daysUntil(S.streak.last)<=-4) return 'sad';
+  return ''; }
+const SAYINGS = ['Hihi! 🌿','Ich glaub an dich! 💚','Wusstest du? Chamäleons können ihre Augen einzeln bewegen. 👀','Du machst das richtig gut.','Ich sitze hier und passe auf deine Karten auf.','Eine kleine Runde geht immer. ✨','Halt mich mal gedrückt, dann wechsle ich die Farbe! 🎨','Streichel mich ruhig, das mag ich. 🥰','Heute schon Wasser getrunken? 💧','Schritt für Schritt, Karte für Karte. 🌱','Ich bin stolz auf dich, egal wie die Runde läuft. 🤍','Kopf hoch, du lernst das alles! 💪'];
+const CHEERS = ['Du schaffst das! 💪','Ich drück dir die Daumen! 🍀','Ganz in Ruhe. 🌿','Ich bin bei dir! 💚','Weiter so! ✨'];
+const DAYTIPS = ['Lieber jeden Tag zehn Minuten als einmal zwei Stunden. Kurz und oft bleibt am besten hängen.','Sag die Antwort laut, bevor du die Karte umdrehst. So merkst du ehrlich, ob du sie kannst.','Erklär ein Thema jemandem in eigenen Worten. Was du erklären kannst, hast du verstanden.','Schlaf ist Lernzeit: Im Schlaf sortiert dein Kopf, was du heute gelernt hast.','Schwere Karten sind die wertvollsten. Genau dort lernst du am meisten.','Mach nach 25 Minuten eine kurze Pause. Der Lern-Timer hilft dir dabei.','Denk dir zu einem Begriff ein Beispiel aus deinem Praxisalltag aus. Mit Beispiel merkt man es sich leichter.','Schreib bei kniffligen Karten eine Eselsbrücke dazu.','Mal dir etwas zur Karte. Bilder bleiben länger im Kopf als Wörter.','Lern auch mal im Modus „Schreiben“. Aufschreiben ist anstrengender, bleibt aber besser hängen.','Fang mit einer ganz kleinen Runde an. Anfangen ist das Schwerste.','Mach das Handy beim Lernen auf „Nicht stören“.','Wiederhole am Abend kurz, was am Vormittag dran war.','Fehler sind kein Problem. Sie zeigen dir nur, was als Nächstes dran ist.','Trink beim Lernen genug Wasser. Dein Kopf braucht das.','Wechsle ab und zu den Lernort. Neue Umgebung, frischer Kopf.','Vor einer Arbeit lieber früh schlafen gehen als bis spät lernen.','Mische die Themen. Durcheinander lernen ist schwerer, hilft aber in der Prüfung.','Markiere wichtige Karten mit dem Stern, dann findest du sie schnell wieder.','Belohn dich nach einer Runde mit etwas Schönem. Das hast du dir verdient.'];
+const dayTip = () => DAYTIPS[Number(dayStr().replace(/-/g,'')) % DAYTIPS.length];
+/* Woran Karty heute erinnern möchte */
+function kartyReminders(){ const t = dayStr(), h = new Date().getHours(), r = [];
+  S.exams.filter(e=>daysUntil(e.date)===1).forEach(e=>r.push(`Denk dran: Morgen ist „${esc(e.title)}“${e.time?' um '+esc(e.time)+' Uhr':''}. Pack heute schon deine Sachen! 📅`));
+  S.exams.filter(e=>daysUntil(e.date)===0).forEach(e=>r.push(`Heute ist „${esc(e.title)}“. Ich drück dir ganz fest die Daumen! 🍀`));
+  learnOn(t).forEach(e=>r.push(`Heute ist Lerntag für „${esc(e.title)}“. 📖`));
+  const due = S.cards.filter(isDue).length;
+  if (due && S.streak.last!==t) r.push(`Heute ${due===1?'wartet eine Karte':'warten '+due+' Karten'} auf dich. 🌿`);
+  if (h>=18 && S.streak.count>1 && S.streak.last && daysUntil(S.streak.last)===-1) r.push(`Deine Serie von ${S.streak.count} Tagen wartet noch auf heute. 🔥`);
+  if (backupDue()) r.push('Denk an deine Sicherung, damit nichts verloren geht. 💾');
+  return r; }
+function kartyLine(){ const r = kartyReminders(), h = new Date().getHours(); if (kIdx < r.length) return r[kIdx++];
+  kIdx++; if ((K().taps||0)%7===0) return 'Hihi, das kitzelt! 😆';
+  const all = SAYINGS.concat(h>=20 || h<6 ? ['*gähn* Langsam werde ich müde. 🥱'] : h<9 ? ['Guten Morgen! Ich bin schon ganz wach. ☀️'] : []).filter(x=>x!==kLast);
+  return kLast = pick(all); }
+const kartyOut = el => el.parentElement.querySelector('.bubble') || el.parentElement.querySelector(':scope > span');
+function kartyAnim(el, cls, ms=650){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(()=>el.classList.remove(cls), ms); }
+function kartyHeart(el, ch='💚'){ const h = document.createElement('span'); h.className = 'kheart'; h.textContent = ch; h.style.setProperty('--dx', Math.round(Math.random()*60-30)+'px'); el.appendChild(h); setTimeout(()=>h.remove(), 1000); }
+function kartyWake(el){ const svg = el.querySelector('svg'); if (!svg.classList.contains('sleep')) return false; kAwake = true; svg.classList.remove('sleep'); return true; }
+/* Gedrückt halten: Karty wechselt dauerhaft die Farbe */
+function kartyColor(el){ const k = K(); k.color = ((k.color||0)+1) % KCOLS.length; applyKartyColor(); save(); kartyWake(el); kartyAnim(el, 'wig'); try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
+  el.querySelector('svg').removeAttribute('style');
+  const o = kartyOut(el); if (o) o.textContent = k.color ? `Tadaa! Jetzt bin ich ${KNAMES[k.color]}. Gefällt’s dir? 🎨` : 'Jetzt bin ich wieder ganz ich selbst. 🌿'; }
+/* Streicheln: Augen zu, Herzchen steigen auf */
+let kPetT;
+function kartyPet(el, first){ const svg = el.querySelector('svg'); svg.classList.remove('sleep','sad'); svg.classList.add('pet'); kartyHeart(el, pick(['💚','🤍','💗']));
+  clearTimeout(kPetT); kPetT = setTimeout(()=>svg.classList.remove('pet'), 1400);
+  if (first){ const k = K(); k.pets = (k.pets||0)+1; save(); const o = kartyOut(el); if (o) o.textContent = pick(['Hmmm, das tut gut. 💚','Schnurr … äh, ich meine: schön! 🥰','Nicht aufhören! 💗','Das mag ich am liebsten. 🤍']); } }
+/* Karty schaut dem Finger hinterher */
+let kLookRaf = 0, kLookT;
+function kartyLook(x, y){ if (kLookRaf) return; kLookRaf = requestAnimationFrame(()=>{ kLookRaf = 0;
+  document.querySelectorAll('.cham-pupil').forEach(p=>{ const r = p.ownerSVGElement.getBoundingClientRect(); if (!r.width) return;
+    const dx = x-(r.left+r.width*90/124), dy = y-(r.top+r.height*48/104), len = Math.hypot(dx,dy)||1, m = Math.min(2.8, len/30);
+    p.style.transform = `translate(${(dx/len*m).toFixed(2)}px,${(dy/len*m).toFixed(2)}px)`; });
+  clearTimeout(kLookT); kLookT = setTimeout(()=>document.querySelectorAll('.cham-pupil').forEach(p=>p.style.transform=''), 2500); }); }
+let kp = null;
+document.addEventListener('pointerdown', e => { kartyLook(e.clientX, e.clientY); const el = e.target.closest && e.target.closest('.karty'); if (!el) return;
+  kp = {el, x:e.clientX, y:e.clientY, dist:0, pet:false, last:0, t:setTimeout(()=>{ if (kp && kp.el===el && !kp.pet){ kp.long = true; kSkipUntil = Date.now()+1500; kartyColor(el); } }, 650)}; });
+document.addEventListener('pointermove', e => { kartyLook(e.clientX, e.clientY); if (!kp) return;
+  kp.dist += Math.abs(e.clientX-kp.x)+Math.abs(e.clientY-kp.y); kp.x = e.clientX; kp.y = e.clientY;
+  if (kp.dist>14) clearTimeout(kp.t);
+  if (kp.dist>70 && !kp.long && Date.now()-kp.last>160){ kartyPet(kp.el, !kp.pet); kp.pet = true; kp.last = Date.now(); kSkipUntil = Date.now()+500; } });
+const kpEnd = () => { if (kp){ clearTimeout(kp.t); kp = null; } };
+document.addEventListener('pointerup', kpEnd); document.addEventListener('pointercancel', kpEnd);
+/* Die kleine Leiste unter Karty auf der Startseite */
+function kartyBar(){ const k = K();
+  return `<div class="kbar"><button class="chip ${k.treats?'':'dim'}" data-a="feed">🪰 Füttern <b>${k.treats}</b></button><button class="chip" data-a="kartyTip">💡 Tipp des Tages</button>${k.moodDay===dayStr() ? '' : '<button class="chip" data-a="kartyAsk">💬 Karty fragt</button>'}</div>`; }
 
 /* ---------- 4. Seiten ---------- */
 let route = {name:'home'};
@@ -643,7 +748,7 @@ function render(){
   const tab = {subject:'subjects', topic:'subjects', session:'study', done:'study', stats:'more', badges:'more', read:'subjects'}[route.name] || route.name;
   if (tm.on && route.name!=='session' && route.name!=='done') stopTimer();   /* Timer läuft nur beim Lernen */
   $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
-  document.body.classList.toggle('studying', route.name==='session');
+  document.body.classList.toggle('studying', route.name==='session'); applyKartyColor();
   $('#app').innerHTML = `<div class="view ${['session','done','more'].includes(route.name)?'narrow':''}">${PAGES[route.name]()}${route.name==='session' ? '' : `<p class="madewith" data-a="secret">Gemacht mit ❤️ für ${esc(S.name)}</p>`}</div>`;
   if (route.name==='session') bindCard();
   /* An einem besonderen Tag regnet es beim ersten Öffnen Konfetti */
@@ -663,11 +768,17 @@ const PAGES = {
     else if (up[0] && daysUntil(up[0].date)<=3) msg = `${esc(up[0].title)} ist ${daysUntil(up[0].date)===0?'heute':daysUntil(up[0].date)===1?'morgen':'in '+daysUntil(up[0].date)+' Tagen'}. Du schaffst das! 💪`;
     else if (S.streak.last===dayStr()) msg = pick(['Du hast heute schon gelernt. Ich bin stolz auf dich! 💚','Fleißig, fleißig! Noch eine Runde?','Heute schon geschafft. Du bist toll! 🌸']);
     else if (S.streak.count>1 && daysUntil(S.streak.last)===-1) msg = `${S.streak.count} Tage am Stück! Machen wir heute weiter? 🔥`;
-    else msg = pick(['Schön, dass du da bist! Eine kleine Runde?','Bereit für ein paar Kärtchen? 🌿','Ich hab die Karten schon gemischt!']);
+    else msg = kartyReminders()[0] || pick(['Schön, dass du da bist! Eine kleine Runde?','Bereit für ein paar Kärtchen? 🌿','Ich hab die Karten schon gemischt!']);
+    /* Kartys Stimmung: nachts schläft es, nach langer Pause hat es dich vermisst */
+    const mood = sp.length ? '' : kartyMood();
+    if (mood==='sleep') msg = 'Psst … ich schlafe schon. Tipp mich an, dann wache ich für dich auf. 🌙';
+    else if (mood==='sad' && S.cards.length) msg = `Da bist du ja wieder! Ich habe dich ${-daysUntil(S.streak.last)} Tage lang vermisst. 🥺 Eine kleine Runde zusammen?`;
+    if (kSay){ msg = kSay; kSay = ''; }
     const streakAlive = S.streak.last===dayStr() || daysUntil(S.streak.last||'2000-01-01')===-1;
     const sprintExam = up.find(e=>daysUntil(e.date)<=3 && examPlan(e));
     return `<p class="muted" style="margin:0">${hello},</p><h1>${esc(S.name)} 🤍</h1>
-      <div class="cols"><div>${mascot(msg)}
+      <div class="cols"><div>${mascot(msg, '', null, mood)}
+      ${kartyBar()}
       ${(()=>{ const t = dayStr(), now = S.holidays.find(h=>h.from<=t && t<=h.to); if (now){ const r = daysUntil(now.to); return `<div class="box holbox">🏖️ ${esc(now.name)}! ${r===0?'Heute ist der letzte Tag.':r===1?'Noch bis morgen.':'Noch '+(r+1)+' Tage frei.'}</div>`; }
         const nx = S.holidays.filter(h=>h.from>t).sort((a,b)=>a.from.localeCompare(b.from))[0], d = nx ? daysUntil(nx.from) : 99;
         return nx && d<=14 ? `<div class="box holbox">🏖️ ${d===1?'Ab morgen':'In '+d+' Tagen'}: ${esc(nx.name)}!</div>` : ''; })()}
@@ -833,7 +944,7 @@ const PAGES = {
       ${tm.on ? `<div class="row timer"><span class="chip" id="tmChip">⏱️ ${mmss(tm.end-Date.now())}</span><button class="btn ghost sm" data-a="takeBreak">☕ Pause machen</button></div>` : ''}
       ${body}
       ${hint}
-      <div class="react">${chameleon(r.color)}<span>${r.text}</span></div>`;
+      <div class="react">${kartyBtn(r.color, r.mood||'')}<span>${r.text}</span></div>`;
   },
 
   /* --- Lernen: Ergebnis am Ende --- */
@@ -851,7 +962,8 @@ const PAGES = {
     const goalTxt = sess.goal ? (total>=sess.goal ? `🎯 Ziel erreicht: ${plural(sess.goal,'Karte','Karten')}!` : `🎯 ${total} von ${sess.goal} Karten deines Ziels`) : '';
     return `<div class="center" style="padding-top:10px"><h1>${sess.sprint?'Sprint geschafft!':'Runde geschafft!'}</h1><p class="muted">${plural(total,'Karte','Karten')} gelernt${turns>total?` · ${turns} Mal umgedreht`:''}</p>
       ${goalTxt?`<span class="chip">${goalTxt}</span>`:''}</div>
-      ${mascot(msg,'big',color)}
+      ${mascot(msg,'big',color, ratio>=.8 ? 'happy' : '')}
+      ${sess.treat ? `<div class="kbar" style="justify-content:center"><button class="chip ${K().treats?'':'dim'}" data-a="feed">🪰 Karty füttern <b>${K().treats}</b></button></div>` : ''}
       <div class="stats3"><div style="background:var(--know-l)"><b>${r.know}</b>Kann ich</div><div style="background:var(--repeat-l)"><b>${r.repeat}</b>Wiederholen</div><div style="background:var(--no-l)"><b>${r.no}</b>Gar nicht</div></div>
       ${nb.length?`<div class="box"><b>🏅 ${nb.length===1?'Neues Abzeichen':'Neue Abzeichen'}!</b><div class="stickers" style="margin-top:12px">${nb.map(b=>stickerHtml(b,true)).join('')}</div></div>`:''}
       ${sess.note?`<div class="zettel"><small>💌 Ein Zettelchen für dich</small>${esc(sess.note)}</div>`:''}
@@ -1074,6 +1186,7 @@ function startBreak(){ S.stats.breaks = st('breaks')+1; save(); noteBadges(); tm
 /* Am Ende einer Runde: zählen, was für die Abzeichen wichtig ist */
 function finishSession(){ if (sess.counted) return; sess.counted = true; const v = Object.values(sess.last);
   if (sess.sprint) S.stats.sprints++; if (sess.goal && v.length>=sess.goal) S.stats.goals++; if (v.length>=5 && v.every(x=>x==='know')) S.stats.perfect++;
+  if (v.length){ K().treats = Math.min(9, (K().treats||0)+1); sess.treat = true; }   /* Jede Runde bringt Karty einen Leckerbissen */
   save(); noteBadges(); }
 /* Eine Lernrunde starten. opt.sprint = Prüfungs-Sprint, opt.goal = Anzahl Karten als Ziel */
 function startSession(cards, opt={}){ if(!cards.length) return toast('Keine Karten zum Lernen');
@@ -1105,9 +1218,14 @@ function rate(status){
   sess.combo = status==='know' ? sess.combo+1 : 0; S.stats.combo = Math.max(st('combo'), sess.combo);
   if (!sess.shown && !sess.pick && !(sess.cl && sess.cl.done)) S.stats.flips = st('flips')+1;
   if ([0,6].includes(new Date().getDay())) S.stats.weekend = st('weekend')+1;
-  sess.react = status==='know' ? {text: sess.combo>=3 ? `${sess.combo} in Folge! 🔥` : pick(['Super! 🌟','Jaaa! 💚','Stark gemacht!','Die sitzt! ✨'])}
-    : status==='repeat' ? {text: pick(['Fast! Das wird. 🌱','Nah dran! Gleich klappt’s.']), color:['#EBCB85','#CFA956']}
-    : {text: gap ? 'Macht nichts, die kommt gleich nochmal. 🤍' : 'Macht nichts, wir üben das. 🤍', color:['#EBBFB3','#D49A8C']};
+  sess.react = status==='know' ? (sess.combo>=10 && sess.combo%5===0 ? {text:`${sess.combo} in Folge! Ich flippe aus! 🤩`, mood:'clap'}
+      : sess.combo>=5 ? {text:`${sess.combo} in Folge! Ich klatsche für dich!`, mood:'clap'}
+      : sess.combo>=3 ? {text:`${sess.combo} in Folge! 🔥`, mood:'cheer'}
+      : {text: pick(['Super! 🌟','Jaaa! 💚','Stark gemacht!','Die sitzt! ✨','Wusste ich doch! 🌿','Genau so! 💚'])})
+    : status==='repeat' ? {text: pick(['Fast! Das wird. 🌱','Nah dran! Gleich klappt’s.','Uh, knapp! Die holen wir uns noch.']), color:['#EBCB85','#CFA956']}
+    : {text: gap ? pick(['Macht nichts, die kommt gleich nochmal. 🤍','Ups, ich hab kurz die Augen zugekniffen. Gleich nochmal! 🤍']) : 'Macht nichts, wir üben das. 🤍', color:['#EBBFB3','#D49A8C'], mood:'oops'};
+  { const left = sess.queue.length - sess.i - 1, all = sess.queue.length;
+    if (left===1) sess.react.text += ' Nur noch eine Karte! 🏁'; else if (all>=8 && left===Math.floor(all/2)) sess.react.text += ' Halbzeit! 🎉'; }
   const hr = new Date().getHours(); if (hr<8 && hr>=4) S.stats.early++; if (hr>=21) S.stats.night++;
   sess.hist.push(h); save(); noteBadges();
   const sw = $('#swipe'); const to = {know:'translate(120%,-10%) rotate(18deg)', no:'translate(-120%,-10%) rotate(-18deg)', repeat:'translate(0,-120%)'}[status];
@@ -1437,6 +1555,30 @@ const A = {
       <div style="height:10px"></div><button class="btn ghost block sm" data-a="addNote">＋ Zettelchen hinzufügen</button>
       <div style="height:16px"></div><button class="btn block" data-a="secretMenu">Zurück</button>`); },
   addNote(){ const text = $('#n_text').value.trim(); if(!text) return toast('Bitte erst etwas schreiben'); S.notes.push({id:uid(), text}); save(); A.editNotes(); },
+  /* --- Karty --- */
+  kartyTap(d, el){ if (Date.now() < kSkipUntil) return; const k = K(), svg = el.querySelector('svg'), o = kartyOut(el); k.taps = (k.taps||0)+1; save();
+    kartyAnim(el, 'hop');
+    if (kartyWake(el)){ if (o) o.textContent = 'Huch! *gähn* Für dich bin ich gern wach. 🌙'; return; }
+    svg.classList.remove('sad');
+    /* kurz die Farbe wechseln, wie ein echtes Chamäleon */
+    const old = svg.getAttribute('style'), c = pick(KCOLS.slice(1)); svg.style.setProperty('--cham', c[0]); svg.style.setProperty('--cham-d', c[1]);
+    clearTimeout(svg._t); svg._t = setTimeout(()=>{ if (old) svg.setAttribute('style', old); else svg.removeAttribute('style'); }, 900);
+    if (o) o.innerHTML = route.name==='session' ? pick(CHEERS) : kartyLine(); },
+  kartyTip(){ const el = $('.mascot .karty'); if (!el) return; kartyWake(el); kartyAnim(el, 'wig'); kartyOut(el).textContent = '💡 ' + dayTip(); },
+  kartyAsk(d, el){ const k = $('.mascot .karty'); if (!k) return; kartyWake(k); kartyAnim(k, 'hop'); kartyOut(k).textContent = 'Sag mal, wie geht es dir heute?';
+    el.parentElement.innerHTML = `<button class="chip smile" data-a="kartyMood" data-v="good" aria-label="Gut">😊</button><button class="chip smile" data-a="kartyMood" data-v="ok" aria-label="Geht so">😐</button><button class="chip smile" data-a="kartyMood" data-v="bad" aria-label="Nicht so gut">😔</button>`; },
+  kartyMood(d){ const k = K(); k.moodDay = dayStr(); k.moodV = d.v; save(); kAwake = true;
+    kSay = {good:'Das freut mich riesig! Dann nutzen wir den Schwung. 🌟', ok:'Ein ganz normaler Tag also. Eine kleine Runde tut bestimmt gut. 🌿', bad:'Oh, fühl dich gedrückt. 🤍 Heute reichen auch fünf Karten. Oder wir machen einfach Pause, das ist auch okay.'}[d.v] || '';
+    render(); const el = $('.mascot .karty'); if (el && d.v!=='ok') for (let i=0;i<4;i++) setTimeout(()=>kartyHeart(el, d.v==='good'?'✨':'🤍'), i*140); },
+  feed(d, el){ const k = K(), ka = $('.mascot .karty'); if (!ka) return;
+    if (!k.treats){ toast('Leckerbissen gibt es nach jeder Lernrunde. 🪰'); return; }
+    k.treats--; k.fed = (k.fed||0)+1; save(); kartyWake(ka);
+    const b = el.querySelector('b'); if (b) b.textContent = k.treats; el.classList.toggle('dim', !k.treats);
+    const svg = ka.querySelector('svg'), a = el.getBoundingClientRect(), r = svg.getBoundingClientRect(), t = document.createElement('span');
+    t.className = 'treat'; t.textContent = pick(['🪰','🫐','🍓']); t.style.transform = `translate(${a.left+a.width/2-12}px,${a.top}px)`; document.body.appendChild(t);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ t.style.transform = `translate(${r.left+r.width*121/124-12}px,${r.top+r.height*46/104-14}px)`; }));
+    setTimeout(()=>{ svg.classList.remove('sad'); svg.classList.add('eat'); setTimeout(()=>svg.classList.remove('eat'), 600); }, 300);
+    setTimeout(()=>{ t.remove(); kartyAnim(ka, 'wig'); kartyHeart(ka, '💚'); const o = kartyOut(ka); if (o) o.textContent = pick(['Mmh, lecker! 😋','Schmatz! Danke dir! 💚','Die war saftig!','Genau mein Geschmack. Noch eine? 👀','Lernen macht hungrig. Danke! 🌿']); }, 620); },
   delNote(d){ S.notes = S.notes.filter(n=>n.id!==d.id); save(); A.editNotes(); },
   /* Besondere Tage */
   editSpecials(){ sheet(`${sheetHead('🎉 Besondere Tage')}
