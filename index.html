@@ -42,6 +42,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => appl
   --know:#9CC39A; --repeat:#EBCB85; --no:#E5A59B; --new:#DDD2C2;
   --cham:#A9C99F; --cham-d:#7FA877;
   --know-l:#DCEBD9; --repeat-l:#F8EBC8; --no-l:#F7DCD6; --danger-t:#A6574A;
+  --hol:#BFE0EA; --hol-t:#2F6F86; --hol-l:#E3F1F5;
   --face:#FFFDF9; --face-b:#fff; --nav:rgba(255,251,245,.94); --on-accent:#fff;
   --r:22px; --shadow:0 6px 20px rgba(120,95,70,.10);
 }
@@ -54,6 +55,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => appl
   --accent:#8FAE88; --accent-d:#A3C09C; --accent-l:#3D4A39;
   --know:#86AD84; --repeat:#CFAF68; --no:#C98A7F; --new:#54483F;
   --know-l:#35443A; --repeat-l:#4B4130; --no-l:#503733; --danger-t:#F0B4A8;
+  --hol:#2E5565; --hol-t:#BDE3F0; --hol-l:#2B3F47;
   --face:#3A312C; --face-b:#4B4038; --nav:rgba(39,33,32,.92); --on-accent:#1F281D;
   --shadow:0 6px 20px rgba(0,0,0,.28);
   color-scheme:dark;
@@ -218,7 +220,12 @@ body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 .cal .wd{font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
 .cal .d{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;border:2px solid transparent;position:relative}
 .cal .d.today{background:var(--accent-l);color:var(--accent-d)}
-.cal .d.hol{background:var(--bg2)}
+.cal .d.hol{background:var(--hol);color:var(--hol-t);font-weight:800}
+.cal .d.hol.today{box-shadow:inset 0 0 0 3px var(--accent)}
+.holchip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--hol);color:var(--hol-t);font-size:13.5px;font-weight:700}
+.holbox{background:linear-gradient(140deg,var(--hol),var(--hol-l) 80%);color:var(--hol-t);font-weight:700}
+.wk.hol .wdy{background:var(--hol);color:var(--hol-t)}
+.wk.hol.now .wdy{box-shadow:inset 0 0 0 3px var(--accent)}
 .cal .d.sel{border-color:var(--accent)}
 .cal .d.exam{border-color:var(--no)}
 .cal .d.learn::after{content:"";position:absolute;left:28%;right:28%;bottom:3px;height:3px;border-radius:3px;background:var(--accent)}
@@ -655,6 +662,9 @@ const PAGES = {
     const sprintExam = up.find(e=>daysUntil(e.date)<=3 && examPlan(e));
     return `<p class="muted" style="margin:0">${hello},</p><h1>${esc(S.name)} 🤍</h1>
       <div class="cols"><div>${mascot(msg)}
+      ${(()=>{ const t = dayStr(), now = S.holidays.find(h=>h.from<=t && t<=h.to); if (now){ const r = daysUntil(now.to); return `<div class="box holbox">🏖️ ${esc(now.name)}! ${r===0?'Heute ist der letzte Tag.':r===1?'Noch bis morgen.':'Noch '+(r+1)+' Tage frei.'}</div>`; }
+        const nx = S.holidays.filter(h=>h.from>t).sort((a,b)=>a.from.localeCompare(b.from))[0], d = nx ? daysUntil(nx.from) : 99;
+        return nx && d<=14 ? `<div class="box holbox">🏖️ ${d===1?'Ab morgen':'In '+d+' Tagen'}: ${esc(nx.name)}!</div>` : ''; })()}
       ${backupDue() ? `<div class="box"><b>💾 Zeit für eine Sicherung</b><p class="small muted" style="margin:4px 0 12px">${backupText()} Speichere kurz eine Datei, damit deine Karten nicht verloren gehen.</p>
         <div class="row"><button class="btn grow sm" data-a="exportData">Jetzt sichern</button><button class="btn ghost sm" data-a="snoozeBackup">Später</button></div></div>` : ''}
       ${new Date().getDay()===0 && S.weekSeen!==weekStart() && S.reviewed>0 ? `<button class="btn ghost block" style="margin-bottom:12px" data-a="openWeek">📬 Dein Wochenrückblick ist da</button>` : ''}
@@ -895,7 +905,7 @@ const PAGES = {
       cells += `<button class="d ${ds===today?'today':''} ${ds===sel?'sel':''} ${inf?.type==='hol'?'hol':''} ${ex.some(isBig)?'exam':''} ${learnOn(ds).length?'learn':''}" data-a="pickDay" data-d="${ds}">${d}<span class="dots">${ex.slice(0,3).map(e=>`<i style="background:${examColor(e)}"></i>`).join('')}</span></button>`; }
     const dayBox = ds => { const ex = examsOn(ds), ln = learnOn(ds), inf = dayInfo(ds);
       return `<h2>${fmtDate(ds)}${ds===today?' · heute':''}</h2>
-        ${inf?`<p class="muted small" style="margin:-4px 0 10px">${esc(inf.label)}</p>`:''}
+        ${inf?(inf.type==='hol'?`<p style="margin:-4px 0 10px"><span class="holchip">${esc(inf.label)}</span></p>`:`<p class="muted small" style="margin:-4px 0 10px">${esc(inf.label)}</p>`):''}
         ${ln.map(e=>`<div class="box small">📖 Lerntag für „${esc(e.title)}“${(p=>p&&p.open?` · etwa ${plural(p.perDay,'Karte','Karten')}`:'')(examPlan(e))}</div>`).join('')}
         ${ex.map(examRow).join('')}
         ${!ex.length&&!ln.length?'<p class="muted small">Keine Termine an diesem Tag.</p>':''}
@@ -903,8 +913,8 @@ const PAGES = {
     const up = S.exams.filter(e=>daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
     const past = S.exams.filter(e=>daysUntil(e.date)<0).sort((a,b)=>b.date.localeCompare(a.date));
     const week = () => { let h = ''; for(let i=0;i<7;i++){ const ds = addDays(i), dt = parseDay(ds), ex = examsOn(ds), ln = learnOn(ds), inf = dayInfo(ds);
-        h += `<button class="wk ${i===0?'now':''}" data-a="pickDay" data-d="${ds}" data-keep="1"><span class="wdy">${dt.toLocaleDateString('de-DE',{weekday:'short'})}<b>${dt.getDate()}</b></span><span class="grow">
-          ${inf?`<span class="ln muted">${esc(inf.label)}</span>`:''}
+        h += `<button class="wk ${i===0?'now':''} ${inf?.type==='hol'?'hol':''}" data-a="pickDay" data-d="${ds}" data-keep="1"><span class="wdy">${dt.toLocaleDateString('de-DE',{weekday:'short'})}<b>${dt.getDate()}</b></span><span class="grow">
+          ${inf?(inf.type==='hol'?`<span class="ln"><span class="holchip">${esc(inf.label)}</span></span>`:`<span class="ln muted">${esc(inf.label)}</span>`):''}
           ${ex.map(e=>`<span class="ln"><i class="dot" style="background:${examColor(e)}"></i><b>${esc(e.title)}</b> <span class="muted">${esc(e.kind||'')}${e.time?' · '+esc(e.time)+' Uhr':''}</span></span>`).join('')}
           ${ln.map(e=>`<span class="ln">📖 Lernen für „${esc(e.title)}“</span>`).join('')}
           ${!inf&&!ex.length&&!ln.length?'<span class="ln muted">frei</span>':''}</span></button>`; } return h; };
@@ -914,7 +924,8 @@ const PAGES = {
         <b class="grow center">${base.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b>
         <button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="1">›</button></div>
         <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
-        <div class="legend"><span><i class="dot" style="background:var(--no)"></i>Termin</span><span style="border:2px solid var(--no);border-radius:6px;padding:0 5px">Prüfung</span>${S.settings.planDays?'<span>▁ Lerntag</span>':''}<span style="background:var(--bg2);border-radius:6px;padding:0 5px">Ferien</span></div></div>
+        <div class="legend"><span><i class="dot" style="background:var(--no)"></i>Termin</span><span style="border:2px solid var(--no);border-radius:6px;padding:0 5px">Prüfung</span>${S.settings.planDays?'<span>▁ Lerntag</span>':''}<span style="background:var(--hol);color:var(--hol-t);font-weight:700;border-radius:6px;padding:0 6px">Ferien</span></div></div>
+      ${S.holidays.filter(h=>h.from<=dayStr(new Date(y,m,dim)) && dayStr(first)<=h.to).sort((a,b)=>a.from.localeCompare(b.from)).map(h=>`<div class="box holbox small">🏖️ ${esc(h.name)} · ${fmtShort(h.from)}${h.to!==h.from?' bis '+fmtShort(h.to):''}</div>`).join('')}
       ${dayBox(sel)}`}</div><div>
       <h2>Kommt bald</h2>${up.length ? up.map(examRow).join('') : `<div class="empty">Keine Termine. Zeit zum Durchatmen! 🌿</div>`}
       ${past.length ? `<h2>Vorbei</h2>${past.map(examRow).join('')}` : ''}</div></div>`;
