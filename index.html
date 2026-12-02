@@ -587,7 +587,16 @@ function remIcs(){ const z = n => String(n).padStart(2,'0'), txt = t => String(t
     else { L.push('DTSTART;VALUE=DATE:'+d, 'DTEND;VALUE=DATE:'+(x=>{ x.setDate(x.getDate()+1); return dayStr(x).replace(/-/g,''); })(parseDay(e.date))); var before = (24-h)*60; }
     const desc = [s ? 'Fach: '+s.name : '', e.note||''].filter(Boolean).join('\n'); if (desc) L.push('DESCRIPTION:'+txt(desc));
     L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+txt('Morgen: '+e.title+'. Noch eine kleine Runde mit Karty?'),'TRIGGER:-PT'+before+'M','END:VALARM','END:VEVENT'); }
-  L.push('END:VCALENDAR'); return L.join('\r\n'); }
+  L.push('END:VCALENDAR');
+  /* Lange Zeilen umbrechen, sonst nimmt der iPhone-Kalender die Datei nicht an */
+  const fold = l => { let o = ''; while (l.length > 60){ o += l.slice(0,60)+'\r\n '; l = l.slice(60); } return o + l; };
+  return L.map(fold).join('\r\n') + '\r\n'; }
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+/* Die Kalenderdatei bekommt eine echte Adresse (der Service Worker liefert sie aus). Nur so öffnet das iPhone den Kalender. */
+async function icsUrl(ics){ try{ if (!('caches' in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return null;
+    const u = new URL('kartney-termine.ics', location.href).href, c = await caches.open('kartney-ics');
+    await c.put(u, new Response(ics, {headers:{'Content-Type':'text/calendar; charset=utf-8', 'Content-Disposition':'inline; filename="kartney-termine.ics"'}}));
+    return u + '?t=' + Date.now(); }catch(e){ return null; } }
 const examsOn = ds => S.exams.filter(e=>e.date===ds).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const learnOn = ds => S.settings.planDays ? S.exams.filter(e=>(e.planDays||[]).includes(ds) && ds<e.date) : [];
 const examColor = e => okColor(subj(e.subjectId)?.color) || 'var(--no)';
@@ -1696,14 +1705,17 @@ const A = {
       <select id="remHour">${[16,17,18,19,20,21].map(x=>`<option value="${x}" ${x===h?'selected':''}>${x}:00 Uhr</option>`).join('')}</select>
       <div class="box small" style="margin-top:12px">${n ? `📅 ${plural(n,'kommender Termin','kommende Termine')} ${n===1?'wird':'werden'} eingetragen.` : 'Du hast noch keine kommenden Termine. Trag zuerst einen Termin ein.'}</div>
       <button class="btn block" data-a="remExport" ${n?'':'disabled style="opacity:.5"'}>📅 In den Kalender legen</button>
-      <p class="small muted" style="margin-top:12px">So geht es auf dem iPhone: Im Teilen-Menü die Datei öffnen und „Alle hinzufügen“ wählen. Wenn du später Termine änderst oder neue einträgst, tippst du hier einfach noch einmal auf den Knopf. Gelöschte Termine entfernst du im Kalender selbst.</p>
+      <p class="small muted" style="margin-top:12px">Auf dem iPhone fragt Safari kurz, ob die Seite einen Kalendereintrag zeigen darf. Tippe auf „Erlauben“ und dann auf „Alle hinzufügen“. Wenn du später Termine änderst oder neue einträgst, tippst du hier einfach noch einmal auf den Knopf. Gelöschte Termine entfernst du im Kalender selbst.</p>
+      <button class="btn ghost block sm" data-a="remShare" ${n?'':'disabled style="opacity:.5"'}>Klappt nicht? Datei stattdessen teilen</button>
       ${S.remAt ? `<p class="small muted">Zuletzt eingetragen: ${fmtShort(S.remAt)}</p>` : ''}`); },
   async remExport(){ if (!remExams().length) return; const ics = remIcs(), name = 'kartney-termine.ics';
     const done = () => { S.remSig = remSig(); S.remAt = dayStr(); save(); closeSheet(); toast('Erinnerungen eingetragen 🔔'); render(); };
-    try{ const f = new File([ics], name, {type:'text/calendar'});
-      if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Kartney-Termine'}); return done(); } }
-    catch(e){ if (e && e.name==='AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); done(); },
+    /* iPhone und iPad: die Datei über eine echte Adresse öffnen, dann fragt der Kalender "Alle hinzufügen" */
+    if (isIOS()){ const u = await icsUrl(ics); if (u){ done(); setTimeout(()=>{ location.href = u; }, 150); return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000); done(); },
+  /* Ausweichweg: die Datei über das Teilen-Menü weitergeben */
+  async remShare(){ if (!remExams().length) return; const f = new File([remIcs()], 'kartney-termine.ics', {type:'text/calendar'});
+    try{ if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'Kartney-Termine'}); else toast('Teilen geht auf diesem Gerät nicht'); }catch(e){} },
   wipe(){ ask('Wirklich ALLE Fächer, Karten, Termine und Abzeichen löschen? Das kann man nicht rückgängig machen.', 'Alles löschen', () => { const keep = {name:S.name, notes:S.notes, specials:S.specials, tourDone:true}; S = Object.assign(emptyState(), keep); save(); go('home'); toast('Alles gelöscht'); }); }
 };
 
