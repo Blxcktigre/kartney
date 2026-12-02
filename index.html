@@ -138,9 +138,15 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--nav);backdrop-filter:blur(12px);
   border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav .in{max-width:720px;margin:0 auto;display:flex}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:16px;font-size:11.5px;font-weight:700;color:var(--muted)}
-nav button span{font-size:21px;filter:grayscale(.6);transition:transform .2s}
-nav button.on{color:var(--accent-d)} nav button.on span{filter:none;transform:translateY(-2px) scale(1.12)}
+nav .in{gap:4px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px;border-radius:18px;font-size:11.5px;font-weight:700;color:var(--muted);position:relative;transition:background .2s,color .2s,transform .12s}
+nav button span{font-size:21px;filter:grayscale(.75);opacity:.75;transition:transform .25s cubic-bezier(.3,1.5,.5,1),filter .2s,opacity .2s}
+/* Der aktive Bereich: farbige Fläche, kräftige Schrift, größeres Symbol und ein kleiner Strich obendrüber */
+nav button.on{color:var(--accent-d);background:var(--accent-l);font-weight:800}
+nav button.on span{filter:none;opacity:1;transform:translateY(-1px) scale(1.18)}
+nav button.on::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:4px;border-radius:0 0 4px 4px;background:var(--accent)}
+/* Rückmeldung beim Antippen */
+nav button:active{transform:scale(.92);background:var(--bg2)}
 body.studying nav{display:none} body.studying #app{padding-bottom:20px}
 
 /* ===== MASKOTTCHEN ===== */
