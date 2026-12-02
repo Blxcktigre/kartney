@@ -183,11 +183,11 @@ svg.eat .cham-tongue{animation:tongue .55s ease}
 .kheart{position:absolute;left:50%;top:8%;font-size:18px;pointer-events:none;line-height:1;animation:kheart 1s ease-out forwards}
 @keyframes kheart{from{opacity:1;transform:translate(var(--dx,0),0) scale(.6)}to{opacity:0;transform:translate(var(--dx,0),-46px) scale(1.25)}}
 .treat{position:fixed;left:0;top:0;z-index:90;font-size:24px;pointer-events:none;line-height:1;transition:transform .5s cubic-bezier(.3,.7,.4,1)}
-.kbar{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
-.kbar .chip{min-height:38px;cursor:pointer;background:var(--card);box-shadow:var(--shadow);color:inherit}
+.kbar{display:flex;gap:6px;flex-wrap:wrap;margin:-18px 0 12px}
+.kbar .chip{min-height:28px;padding:3px 10px;gap:4px;font-size:12px;cursor:pointer;background:var(--bg2);color:var(--muted)}
 .kbar .chip:active{transform:scale(.96)}
 .kbar .chip.dim{opacity:.55}
-.kbar .smile{font-size:26px;min-width:58px;min-height:50px;justify-content:center}
+.kbar .smile{font-size:20px;min-width:46px;min-height:38px;justify-content:center}
 
 /* ===== LERNMODUS ===== */
 .stage{perspective:1400px;height:min(52vh,460px);margin:14px 0 26px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -738,7 +738,7 @@ const kpEnd = () => { if (kp){ clearTimeout(kp.t); kp = null; } };
 document.addEventListener('pointerup', kpEnd); document.addEventListener('pointercancel', kpEnd);
 /* Die kleine Leiste unter Karty auf der Startseite */
 function kartyBar(){ const k = K();
-  return `<div class="kbar"><button class="chip ${k.treats?'':'dim'}" data-a="feed">🪰 Füttern <b>${k.treats}</b></button><button class="chip" data-a="kartyTip">💡 Tipp des Tages</button>${k.moodDay===dayStr() ? '' : '<button class="chip" data-a="kartyAsk">💬 Karty fragt</button>'}</div>`; }
+  return `<div class="kbar"><button class="chip ${k.treats?'':'dim'}" data-a="feed">🪰 Füttern <b>${k.treats}</b></button><button class="chip" data-a="kartyTip">💡 Tipp</button>${k.moodDay===dayStr() ? '' : '<button class="chip" data-a="kartyAsk">💬 Frage</button>'}</div>`; }
 
 /* ---------- 4. Seiten ---------- */
 let route = {name:'home'};
@@ -963,7 +963,7 @@ const PAGES = {
     return `<div class="center" style="padding-top:10px"><h1>${sess.sprint?'Sprint geschafft!':'Runde geschafft!'}</h1><p class="muted">${plural(total,'Karte','Karten')} gelernt${turns>total?` · ${turns} Mal umgedreht`:''}</p>
       ${goalTxt?`<span class="chip">${goalTxt}</span>`:''}</div>
       ${mascot(msg,'big',color, ratio>=.8 ? 'happy' : '')}
-      ${sess.treat ? `<div class="kbar" style="justify-content:center"><button class="chip ${K().treats?'':'dim'}" data-a="feed">🪰 Karty füttern <b>${K().treats}</b></button></div>` : ''}
+      ${sess.treat ? `<div class="kbar" style="justify-content:center;margin-top:-8px"><button class="chip ${K().treats?'':'dim'}" data-a="feed">🪰 Karty füttern <b>${K().treats}</b></button></div>` : ''}
       <div class="stats3"><div style="background:var(--know-l)"><b>${r.know}</b>Kann ich</div><div style="background:var(--repeat-l)"><b>${r.repeat}</b>Wiederholen</div><div style="background:var(--no-l)"><b>${r.no}</b>Gar nicht</div></div>
       ${nb.length?`<div class="box"><b>🏅 ${nb.length===1?'Neues Abzeichen':'Neue Abzeichen'}!</b><div class="stickers" style="margin-top:12px">${nb.map(b=>stickerHtml(b,true)).join('')}</div></div>`:''}
       ${sess.note?`<div class="zettel"><small>💌 Ein Zettelchen für dich</small>${esc(sess.note)}</div>`:''}
