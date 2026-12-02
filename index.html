@@ -572,6 +572,22 @@ function dayInfo(ds){ const h = S.holidays.find(h=>h.from<=ds && ds<=h.to); if(h
   const w = S.week[(parseDay(ds).getDay()+6)%7+1]; if(!w || !w.type || w.type==='free') return null;
   const t = x => x.replace(/^0/,''), zeit = w.from && w.to ? ` ${t(w.from)} bis ${t(w.to)} Uhr` : w.from ? ` ab ${t(w.from)} Uhr` : w.to ? ` bis ${t(w.to)} Uhr` : w.text ? ' '+w.text : '';
   return {type:w.type, label:(w.type==='school'?'🏫 Unterricht':'🧸 Praxis')+zeit}; }
+/* ----- Erinnerungen über den Kalender des Handys (eine .ics-Datei mit Alarm am Abend davor) ----- */
+const remExams = () => S.exams.filter(e=>daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+const remHour = () => S.settings.remHour || 18;
+const remSig = () => remHour()+'|'+remExams().map(e=>[e.id,e.date,e.time||'',e.title].join('~')).join('|');
+function remIcs(){ const z = n => String(n).padStart(2,'0'), txt = t => String(t||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n');
+  const now = new Date(), stamp = now.getUTCFullYear()+z(now.getUTCMonth()+1)+z(now.getUTCDate())+'T'+z(now.getUTCHours())+z(now.getUTCMinutes())+z(now.getUTCSeconds())+'Z', h = remHour();
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kartney//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  for (const e of remExams()){ const d = e.date.replace(/-/g,''), s = subj(e.subjectId), tm = /^\d\d:\d\d$/.test(e.time||'') ? e.time : '';
+    L.push('BEGIN:VEVENT','UID:kartney-'+e.id+'@kartney','DTSTAMP:'+stamp,'SUMMARY:'+txt((e.kind||'Termin')+': '+e.title));
+    if (tm){ const [hh,mm] = tm.split(':').map(Number), end = new Date(2000,0,1,hh,mm+60);
+      L.push('DTSTART:'+d+'T'+z(hh)+z(mm)+'00', 'DTEND:'+(end.getDate()>1 ? d+'T235900' : d+'T'+z(end.getHours())+z(end.getMinutes())+'00'));
+      var before = (24-h)*60 + hh*60 + mm; }
+    else { L.push('DTSTART;VALUE=DATE:'+d, 'DTEND;VALUE=DATE:'+(x=>{ x.setDate(x.getDate()+1); return dayStr(x).replace(/-/g,''); })(parseDay(e.date))); var before = (24-h)*60; }
+    const desc = [s ? 'Fach: '+s.name : '', e.note||''].filter(Boolean).join('\n'); if (desc) L.push('DESCRIPTION:'+txt(desc));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+txt('Morgen: '+e.title+'. Noch eine kleine Runde mit Karty?'),'TRIGGER:-PT'+before+'M','END:VALARM','END:VEVENT'); }
+  L.push('END:VCALENDAR'); return L.join('\r\n'); }
 const examsOn = ds => S.exams.filter(e=>e.date===ds).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const learnOn = ds => S.settings.planDays ? S.exams.filter(e=>(e.planDays||[]).includes(ds) && ds<e.date) : [];
 const examColor = e => okColor(subj(e.subjectId)?.color) || 'var(--no)';
@@ -1041,7 +1057,8 @@ const PAGES = {
           ${ex.map(e=>`<span class="ln"><i class="dot" style="background:${examColor(e)}"></i><b>${esc(e.title)}</b> <span class="muted">${esc(e.kind||'')}${e.time?' · '+esc(e.time)+' Uhr':''}</span></span>`).join('')}
           ${ln.map(e=>`<span class="ln">📖 Lernen für „${esc(e.title)}“</span>`).join('')}
           ${!inf&&!ex.length&&!ln.length?'<span class="ln muted">frei</span>':''}</span></button>`; } return h; };
-    return `<div class="topbar"><h1>Termine</h1><button class="iconbtn" data-a="editSchedule" title="Stundenplan und Ferien">🏫</button><button class="iconbtn" data-a="editExam" title="Neuer Termin">＋</button></div>
+    return `<div class="topbar"><h1>Termine</h1><button class="iconbtn" data-a="openRemind" title="Erinnerungen">🔔</button><button class="iconbtn" data-a="editSchedule" title="Stundenplan und Ferien">🏫</button><button class="iconbtn" data-a="editExam" title="Neuer Termin">＋</button></div>
+      ${S.remSig && S.remSig!==remSig() ? `<button class="box small" style="display:block;width:100%;text-align:left" data-a="openRemind">🔔 Deine Termine haben sich geändert. <b style="color:var(--accent-d)">Erinnerungen aktualisieren ›</b></button>` : ''}
       <div class="seg" style="margin-bottom:12px"><button class="${view==='month'?'on':''}" data-a="calView" data-k="month">Monat</button><button class="${view==='week'?'on':''}" data-a="calView" data-k="week">Nächste 7 Tage</button></div>
       <div class="cols"><div>${view==='week' ? `<div class="box">${week()}</div>${route.day?dayBox(sel):''}` : `<div class="box"><div class="row" style="margin-bottom:8px"><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="month" data-d="-1">‹</button>
         <b class="grow center">${base.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b>
@@ -1671,6 +1688,22 @@ const A = {
     catch(e){ if (e && e.name==='AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], {type:'application/json'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); done(); },
   importData(){ $('#file').click(); },
+  /* Erinnerungen: Termine mit Alarm in den Kalender des Handys legen */
+  openRemind(){ const n = remExams().length, h = remHour();
+    sheet(`${sheetHead('🔔 Erinnerungen')}
+      <p class="small muted" style="margin-top:-8px">Kartney legt deine Termine in den Kalender deines Handys. Der Kalender erinnert dich dann am Abend vorher, auch wenn Kartney geschlossen ist.</p>
+      <label>Erinnern am Abend vorher um</label>
+      <select id="remHour">${[16,17,18,19,20,21].map(x=>`<option value="${x}" ${x===h?'selected':''}>${x}:00 Uhr</option>`).join('')}</select>
+      <div class="box small" style="margin-top:12px">${n ? `📅 ${plural(n,'kommender Termin','kommende Termine')} ${n===1?'wird':'werden'} eingetragen.` : 'Du hast noch keine kommenden Termine. Trag zuerst einen Termin ein.'}</div>
+      <button class="btn block" data-a="remExport" ${n?'':'disabled style="opacity:.5"'}>📅 In den Kalender legen</button>
+      <p class="small muted" style="margin-top:12px">So geht es auf dem iPhone: Im Teilen-Menü die Datei öffnen und „Alle hinzufügen“ wählen. Wenn du später Termine änderst oder neue einträgst, tippst du hier einfach noch einmal auf den Knopf. Gelöschte Termine entfernst du im Kalender selbst.</p>
+      ${S.remAt ? `<p class="small muted">Zuletzt eingetragen: ${fmtShort(S.remAt)}</p>` : ''}`); },
+  async remExport(){ if (!remExams().length) return; const ics = remIcs(), name = 'kartney-termine.ics';
+    const done = () => { S.remSig = remSig(); S.remAt = dayStr(); save(); closeSheet(); toast('Erinnerungen eingetragen 🔔'); render(); };
+    try{ const f = new File([ics], name, {type:'text/calendar'});
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Kartney-Termine'}); return done(); } }
+    catch(e){ if (e && e.name==='AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); done(); },
   wipe(){ ask('Wirklich ALLE Fächer, Karten, Termine und Abzeichen löschen? Das kann man nicht rückgängig machen.', 'Alles löschen', () => { const keep = {name:S.name, notes:S.notes, specials:S.specials, tourDone:true}; S = Object.assign(emptyState(), keep); save(); go('home'); toast('Alles gelöscht'); }); }
 };
 
@@ -1702,6 +1735,7 @@ document.addEventListener('change', e => {
       cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); draftImg = cv.toDataURL('image/jpeg',.78); URL.revokeObjectURL(img.src);
       $('#imgprev').innerHTML = `<img class="thumb" src="${draftImg}"><button class="btn ghost sm" style="margin-top:6px" data-a="rmImg">Bild entfernen</button>`; }; img.src = URL.createObjectURL(e.target.files[0]); }
   if (e.target.id==='f_sub' || e.target.id==='f_date'){ if(e.target.id==='f_sub') exDraft.topics.clear(); examExtras(); }
+  if (e.target.id==='remHour'){ S.settings.remHour = Number(e.target.value); save(); }
   if (['w_type','w_from','w_to'].some(c=>e.target.classList.contains(c))){ const wd = e.target.dataset.wd, q = c => document.querySelector(`.${c}[data-wd="${wd}"]`), type = q('w_type').value;
     S.week[wd] = {type, from:q('w_from').value, to:q('w_to').value}; q('wtimes').hidden = type==='free'; save(); }
   if (e.target.id==='file' && e.target.files[0]){ const r = new FileReader(); r.onload = () => { try{ const j = JSON.parse(r.result); if(j.app!=='kartney'||!j.data) throw 0;
