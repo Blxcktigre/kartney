@@ -1029,7 +1029,7 @@ const PAGES = {
     const dayBox = ds => { const ex = examsOn(ds), ln = learnOn(ds), inf = dayInfo(ds);
       return `<h2>${fmtDate(ds)}${ds===today?' · heute':''}</h2>
         ${inf?(inf.type==='hol'?`<p style="margin:-4px 0 10px"><span class="holchip">${esc(inf.label)}</span></p>`:`<p class="muted small" style="margin:-4px 0 10px">${esc(inf.label)}</p>`):''}
-        ${ln.map(e=>`<div class="box small">📖 Lerntag für „${esc(e.title)}“${(p=>p&&p.open?` · etwa ${plural(p.perDay,'Karte','Karten')}`:'')(examPlan(e))}</div>`).join('')}
+        ${ln.map(e=>`<button class="box small" style="display:block;width:100%;text-align:left" data-a="studyExam" data-id="${e.id}">📖 Lerntag für „${esc(e.title)}“${(p=>p&&p.open?` · etwa ${plural(p.perDay,'Karte','Karten')}`:'')(examPlan(e))} <b style="color:var(--accent-d)">Lernen ›</b></button>`).join('')}
         ${ex.map(examRow).join('')}
         ${!ex.length&&!ln.length?'<p class="muted small">Keine Termine an diesem Tag.</p>':''}
         <button class="btn ghost block sm" data-a="editExam" data-date="${ds}">＋ Termin an diesem Tag</button>`; };
@@ -1092,7 +1092,8 @@ function examRow(e){ const n = daysUntil(e.date), s = subj(e.subjectId), tn = (e
     ${e.note?`<span class="small" style="display:block;margin-top:3px;white-space:pre-line">📝 ${esc(e.note)}</span>`:''}
     ${(p=>p?`<span class="small" style="display:block;margin-top:3px">${planText(p)}</span>`:'')(examPlan(e))}
     ${n<0&&!e.grade?'<span class="small" style="display:block;margin-top:3px;color:var(--accent-d);font-weight:700">Note eintragen ›</span>':''}</span>
-    ${e.grade?`<span class="grade">${esc(e.grade)}</span>`:''}</button></div>`; }
+    ${e.grade?`<span class="grade">${esc(e.grade)}</span>`:''}</button>
+    ${(k=>n>=0&&k?`<button class="btn sm block" style="margin-top:10px" data-a="studyExam" data-id="${e.id}">✨ Dafür lernen · ${plural(k,'Karte','Karten')}</button>`:'')(examCards(e).length)}</div>`; }
 function cardRow(c, sub){
   if (pickIds && route.name==='topic') return `<button class="pick ${pickIds.has(c.id)?'on':''}" data-a="pickCard" data-id="${c.id}"><span class="cb">${pickIds.has(c.id)?'✓':''}</span><span class="grow"><b>${esc(c.front)}</b><div class="muted small" style="white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(c.back)}</div></span></button>`;
   return `<button class="cardrow" data-a="editCard" data-id="${c.id}"><i class="dot ${c.status||'new'}" title="${STATUS[c.status||'new']}"></i>
