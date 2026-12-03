@@ -1475,10 +1475,12 @@ const A = {
   quickCard(){ if(!S.topics.length){ go('subjects'); return toast('Lege zuerst ein Fach und ein Thema an 🌿'); }
     const here = route.name==='topic' ? route.id : route.name==='subject' ? topicsOf(route.id)[0]?.id : '';
     A.editCard({tid: topic(here) ? here : topic(S.lastTopic) ? S.lastTopic : S.topics[0].id, pick:1}); },
+  /* Umschalter im Schnell-Formular: eine Karte tippen oder mehrere aus Text. Das gewählte Thema wandert mit. */
+  quickMode(d){ const tid = ($('#f_topic') || $('#imp_topic'))?.value; if (d.m==='text') A.importText({tid, pick:1}); else A.editCard({tid, pick:1}); },
   /* Karte anlegen / bearbeiten */
   editCard(d){ const c = d.id && card(d.id); draftImg = c?.img || ''; draftDraw = c?.draw || '';
     sheet(`${sheetHead(c?'Karte bearbeiten':'Neue Karte')}
-      ${!c&&d.pick?`<label>Wohin? (Fach · Thema)</label><select id="f_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
+      ${!c&&d.pick?`<div class="seg"><button class="on">Eine Karte</button><button data-a="quickMode" data-m="text">Mehrere aus Text</button></div><label>Wohin? (Fach · Thema)</label><select id="f_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
       <label>Vorderseite (Frage oder Begriff)</label><textarea id="f_front" rows="2" style="min-height:64px" autofocus>${esc(c?.front||'')}</textarea>
       <label>Rückseite (Antwort)</label><textarea id="f_back" rows="5" placeholder="Tipp: Zeilen mit „- “ werden zu Stichpunkten">${esc(c?.back||'')}</textarea>
       <label>Bild (optional)</label><div class="row"><button class="btn ghost sm" data-a="pickImg">🖼️ Bild wählen</button>
@@ -1562,15 +1564,16 @@ const A = {
 
   /* Karten aus Text */
   importText(d){ const t = d.tid && topic(d.tid);
-    sheet(`${sheetHead('Karten aus Text')}
-      <p class="small muted">${t?`Die Karten kommen ins Thema „${esc(t.name)}“. `:'Stehen im Text „Fach:“ und „Thema:“, wird alles automatisch einsortiert. '}Pro Karte ein Block: erste Zeile ist die Vorderseite, der Rest die Rückseite. Trenne Karten mit einer Leerzeile oder mit <b>---</b>.</p>
-      <textarea id="imp" data-tid="${d.tid||''}" rows="10" style="min-height:200px" placeholder="F: Was ist Partizipation?&#10;A:&#10;- Kinder werden beteiligt&#10;- Ihre Meinung zählt&#10;---&#10;F: Nächste Frage …" autofocus></textarea>
+    sheet(`${sheetHead(d.pick?'Neue Karten':'Karten aus Text')}
+      ${d.pick?`<div class="seg"><button data-a="quickMode" data-m="one">Eine Karte</button><button class="on">Mehrere aus Text</button></div><label>Wohin? (Fach · Thema)</label><select id="imp_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(x=>`<option value="${x.id}" ${x.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select><div style="height:10px"></div>`:''}
+      <p class="small muted">${d.pick?'':t?`Die Karten kommen ins Thema „${esc(t.name)}“. `:'Stehen im Text „Fach:“ und „Thema:“, wird alles automatisch einsortiert. '}Pro Karte ein Block: erste Zeile ist die Vorderseite, der Rest die Rückseite. Trenne Karten mit einer Leerzeile oder mit <b>---</b>.</p>
+      <textarea id="imp" data-tid="${d.tid||''}" data-pick="${d.pick||''}" rows="10" style="min-height:200px" placeholder="F: Was ist Partizipation?&#10;A:&#10;- Kinder werden beteiligt&#10;- Ihre Meinung zählt&#10;---&#10;F: Nächste Frage …" autofocus></textarea>
       <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="pasteClip">📋 Einfügen</button><span class="small muted grow" id="impInfo">Noch keine Karte erkannt.</span></div>
       <div style="height:12px"></div><button class="btn block" id="impBtn" data-a="doImport" disabled>Weiter: Karten prüfen</button>`); },
   async pasteClip(){ try{ $('#imp').value = await navigator.clipboard.readText(); updateImportPreview(); }catch(e){ toast('Bitte lange ins Feld tippen und „Einfügen“ wählen'); } },
   /* Schritt 2: Die erkannten Karten ansehen, ändern oder entfernen, bevor sie angelegt werden */
   doImport(){ const cs = parseCards($('#imp').value, importCtx()); if(!cs.length) return;
-    imp = {cards:cs, text:$('#imp').value, tid:$('#imp').dataset.tid||''}; A.reviewImport(); },
+    imp = {cards:cs, text:$('#imp').value, tid:$('#imp').dataset.tid||'', pick:$('#imp').dataset.pick||''}; A.reviewImport(); },
   reviewImport(){ const cs = imp.cards, same = cs.every(c=>c.subject===cs[0].subject && c.topic===cs[0].topic);
     sheet(`${sheetHead('Karten prüfen')}
       <p class="small muted">Lies kurz drüber. Du kannst jede Karte ändern oder mit ✕ entfernen, bevor sie angelegt wird.</p>
@@ -1589,11 +1592,11 @@ const A = {
       if (c.subject!==ps){ out += `${out?'\n':''}Fach: ${c.subject||'Unsortiert'}\n`; ps = c.subject; pt = null; }
       if (c.topic!==pt){ out += `Thema: ${c.topic||'Allgemein'}\n\n`; pt = c.topic; }
       out += `F: ${c.front}\nA:\n${c.back}\n`; } else out = imp.text;
-    A.importText({tid:imp.tid}); $('#imp').value = out.trim(); updateImportPreview(); },
+    A.importText({tid:imp.tid, pick:imp.pick}); $('#imp').value = out.trim(); updateImportPreview(); },
   saveDraft(){ syncDraft(); const cs = imp.cards.filter(c=>c.front && c.back); if(!cs.length) return toast('Keine Karte ausgefüllt'); let last;
     for(const x of cs){ const t = findOrCreate(x.subject||'Unsortiert', x.topic||'Allgemein'); last = t;
       S.cards.push({id:uid(), topicId:t.id, front:x.front, back:x.back, status:'new', img:'', imgSide:'back', created:Date.now()}); }
-    S.stats.imported = st('imported')+cs.length; save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); noteBadges(); },
+    S.stats.imported = st('imported')+cs.length; S.lastTopic = last.id; save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); noteBadges(); },
   copyPrompt(){ const done = () => toast('Anweisung kopiert ✓');
     if(navigator.clipboard?.writeText) navigator.clipboard.writeText(PROMPT).then(done, fallback); else fallback();
     function fallback(){ const r = document.createRange(); r.selectNodeContents($('#prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand('copy'); done(); }catch(e){ toast('Text ist markiert, bitte kopieren'); } } },
@@ -1792,6 +1795,7 @@ document.addEventListener('input', e => {
   if (e.target.id==='f_colorIn'){ $('#f_color').dataset.v = e.target.value; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.remove('on')); }
   if (e.target.id==='name'){ S.name = e.target.value.trim() || 'Sydney'; save(); } });
 document.addEventListener('change', e => {
+  if (e.target.id==='imp_topic'){ $('#imp').dataset.tid = e.target.value; updateImportPreview(); }
   if (e.target.id==='f_img' && e.target.files[0]){ const img = new Image(); img.onload = () => { const k = Math.min(1, 1000/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
       cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); draftImg = cv.toDataURL('image/jpeg',.78); URL.revokeObjectURL(img.src);
       $('#imgprev').innerHTML = `<img class="thumb" src="${draftImg}"><button class="btn ghost sm" style="margin-top:6px" data-a="rmImg">Bild entfernen</button>`; }; img.src = URL.createObjectURL(e.target.files[0]); }

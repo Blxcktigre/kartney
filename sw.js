@@ -1,5 +1,5 @@
 // Service Worker: merkt sich die App-Dateien, damit Kartney auch ohne Internet startet.
-const CACHE = 'kartney-v20';
+const CACHE = 'kartney-v21';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'kartney-ics').map(k => caches.delete(k))))); self.clients.claim(); });
