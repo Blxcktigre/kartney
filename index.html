@@ -1193,8 +1193,9 @@ function parseCards(text, ctx={}){
     front = (front||'').trim(); back = (back||'').trim();
     if (front && back) out.push({subject:s, topic:t, front, back}); };
   for (const l of lines){ let m;
-    if ((m = l.match(/^\s*Fach\s*:\s*(.+)$/i))){ flush(); s = m[1].trim(); continue; }
-    if ((m = l.match(/^\s*Thema\s*:\s*(.+)$/i))){ flush(); t = m[1].trim(); continue; }
+    /* Ist in der App schon ein Thema gewählt (ctx.lock), gewinnt die App: „Fach:“ und „Thema:“ im Text werden überlesen. */
+    if ((m = l.match(/^\s*Fach\s*:\s*(.+)$/i))){ flush(); if(!ctx.lock) s = m[1].trim(); continue; }
+    if ((m = l.match(/^\s*Thema\s*:\s*(.+)$/i))){ flush(); if(!ctx.lock) t = m[1].trim(); continue; }
     if (useF){ if (FRONT.test(l)) flush(); block.push(l); continue; }
     if (useDash ? /^\s*-{3,}\s*$/.test(l) : l.trim()===''){ flush(); continue; }
     block.push(l); }
@@ -1409,7 +1410,7 @@ let imp = {cards:[], text:'', tid:''};
 function syncDraft(){ const f = document.querySelectorAll('.d_front'), b = document.querySelectorAll('.d_back');
   imp.cards.forEach((c,i)=>{ if(f[i]){ c.front = f[i].value.trim(); c.back = b[i].value.trim(); } });
   const su = $('#i_sub'), to = $('#i_top'); if(su && to) imp.cards.forEach(c=>{ c.subject = su.value.trim() || 'Unsortiert'; c.topic = to.value.trim() || 'Allgemein'; }); }
-function importCtx(){ const tid = $('#imp')?.dataset.tid, t = tid && topic(tid); return t ? {subject:subj(t.subjectId).name, topic:t.name} : {}; }
+function importCtx(){ const tid = $('#imp')?.dataset.tid, t = tid && topic(tid); return t ? {subject:subj(t.subjectId).name, topic:t.name, lock:true} : {}; }
 function updateImportPreview(){ const el = $('#imp'); if(!el) return; const cs = parseCards(el.value, importCtx());
   $('#impInfo').innerHTML = cs.length ? `<b>${plural(cs.length,'Karte','Karten')} erkannt.</b> Erste Karte: „${esc(cs[0].front.slice(0,60))}“` : 'Noch keine Karte erkannt.';
   $('#impBtn').disabled = !cs.length; }
@@ -1566,7 +1567,7 @@ const A = {
   importText(d){ const t = d.tid && topic(d.tid);
     sheet(`${sheetHead(d.pick?'Neue Karten':'Karten aus Text')}
       ${d.pick?`<div class="seg"><button data-a="quickMode" data-m="one">Eine Karte</button><button class="on">Mehrere aus Text</button></div><label>Wohin? (Fach · Thema)</label><select id="imp_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(x=>`<option value="${x.id}" ${x.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select><div style="height:10px"></div>`:''}
-      <p class="small muted">${d.pick?'':t?`Die Karten kommen ins Thema „${esc(t.name)}“. `:'Stehen im Text „Fach:“ und „Thema:“, wird alles automatisch einsortiert. '}Pro Karte ein Block: erste Zeile ist die Vorderseite, der Rest die Rückseite. Trenne Karten mit einer Leerzeile oder mit <b>---</b>.</p>
+      <p class="small muted">${d.pick?'Die Karten kommen in das Thema, das oben ausgewählt ist. ':t?`Die Karten kommen ins Thema „${esc(t.name)}“, auch wenn im Text ein anderes Fach oder Thema steht. `:'Stehen im Text „Fach:“ und „Thema:“, wird alles automatisch einsortiert. '}Pro Karte ein Block: erste Zeile ist die Vorderseite, der Rest die Rückseite. Trenne Karten mit einer Leerzeile oder mit <b>---</b>.</p>
       <textarea id="imp" data-tid="${d.tid||''}" data-pick="${d.pick||''}" rows="10" style="min-height:200px" placeholder="F: Was ist Partizipation?&#10;A:&#10;- Kinder werden beteiligt&#10;- Ihre Meinung zählt&#10;---&#10;F: Nächste Frage …" autofocus></textarea>
       <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="pasteClip">📋 Einfügen</button><span class="small muted grow" id="impInfo">Noch keine Karte erkannt.</span></div>
       <div style="height:12px"></div><button class="btn block" id="impBtn" data-a="doImport" disabled>Weiter: Karten prüfen</button>`); },
@@ -1574,12 +1575,13 @@ const A = {
   /* Schritt 2: Die erkannten Karten ansehen, ändern oder entfernen, bevor sie angelegt werden */
   doImport(){ const cs = parseCards($('#imp').value, importCtx()); if(!cs.length) return;
     imp = {cards:cs, text:$('#imp').value, tid:$('#imp').dataset.tid||'', pick:$('#imp').dataset.pick||''}; A.reviewImport(); },
-  reviewImport(){ const cs = imp.cards, same = cs.every(c=>c.subject===cs[0].subject && c.topic===cs[0].topic);
+  reviewImport(){ const cs = imp.cards, fix = topic(imp.tid), same = !fix && cs.every(c=>c.subject===cs[0].subject && c.topic===cs[0].topic);
     sheet(`${sheetHead('Karten prüfen')}
       <p class="small muted">Lies kurz drüber. Du kannst jede Karte ändern oder mit ✕ entfernen, bevor sie angelegt wird.</p>
       ${same ? `<div class="row"><div class="grow"><label style="margin-top:0">Fach</label><input type="text" id="i_sub" value="${esc(cs[0].subject||'Unsortiert')}" maxlength="50"></div>
         <div class="grow"><label style="margin-top:0">Thema</label><input type="text" id="i_top" value="${esc(cs[0].topic||'Allgemein')}" maxlength="60"></div></div><div style="height:12px"></div>` : ''}
-      ${cs.map((c,i)=>`<div class="box"><div class="row"><span class="chip">${i+1}</span><span class="muted small grow">${same?'':esc(c.subject||'Unsortiert')+' › '+esc(c.topic||'Allgemein')}</span>
+      ${fix ? `<p class="small" style="margin:0 0 12px">📂 Alle Karten kommen nach <b>${esc(subj(fix.subjectId)?.name||'')} › ${esc(fix.name)}</b>.</p>` : ''}
+      ${cs.map((c,i)=>`<div class="box"><div class="row"><span class="chip">${i+1}</span><span class="muted small grow">${same||fix?'':esc(c.subject||'Unsortiert')+' › '+esc(c.topic||'Allgemein')}</span>
         <button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="rmDraft" data-i="${i}" title="Karte entfernen">✕</button></div>
         <label>Vorderseite</label><textarea class="d_front" rows="2" style="min-height:56px">${esc(c.front)}</textarea>
         <label>Rückseite</label><textarea class="d_back" rows="4">${esc(c.back)}</textarea></div>`).join('')}
@@ -1588,13 +1590,14 @@ const A = {
   rmDraft(d){ syncDraft(); imp.cards.splice(Number(d.i),1); if(imp.cards.length) A.reviewImport(); else A.backToText(); },
   /* Zurück zum Text: Die geänderten Karten werden wieder als Text aufgeschrieben, damit nichts verloren geht */
   backToText(){ syncDraft(); let out = '', ps = '', pt = '';
-    if (imp.cards.length) for (const c of imp.cards){ if (out && c.subject===ps && c.topic===pt) out += '---\n';
+    if (imp.cards.length && topic(imp.tid)) out = imp.cards.map(c=>`F: ${c.front}\nA:\n${c.back}\n`).join('---\n');
+    else if (imp.cards.length) for (const c of imp.cards){ if (out && c.subject===ps && c.topic===pt) out += '---\n';
       if (c.subject!==ps){ out += `${out?'\n':''}Fach: ${c.subject||'Unsortiert'}\n`; ps = c.subject; pt = null; }
       if (c.topic!==pt){ out += `Thema: ${c.topic||'Allgemein'}\n\n`; pt = c.topic; }
       out += `F: ${c.front}\nA:\n${c.back}\n`; } else out = imp.text;
     A.importText({tid:imp.tid, pick:imp.pick}); $('#imp').value = out.trim(); updateImportPreview(); },
   saveDraft(){ syncDraft(); const cs = imp.cards.filter(c=>c.front && c.back); if(!cs.length) return toast('Keine Karte ausgefüllt'); let last;
-    for(const x of cs){ const t = findOrCreate(x.subject||'Unsortiert', x.topic||'Allgemein'); last = t;
+    for(const x of cs){ const t = topic(imp.tid) || findOrCreate(x.subject||'Unsortiert', x.topic||'Allgemein'); last = t;
       S.cards.push({id:uid(), topicId:t.id, front:x.front, back:x.back, status:'new', img:'', imgSide:'back', created:Date.now()}); }
     S.stats.imported = st('imported')+cs.length; S.lastTopic = last.id; save(); closeSheet(); toast(plural(cs.length,'Karte','Karten')+' angelegt 🌿'); go('topic',{id:last.id}); noteBadges(); },
   copyPrompt(){ const done = () => toast('Anweisung kopiert ✓');
