@@ -149,6 +149,11 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .cardrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:12px 2px;border-bottom:1px solid var(--line)}
 .cardrow:last-child{border-bottom:0}
 .cardrow .dot{margin-top:7px}
+.cardrow .ddots{display:flex;flex-direction:column;gap:3px;margin-top:5px;flex:none} .cardrow .ddots .dot{margin-top:0}
+.dirbar{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin:0 0 5px} .dirbar:not(:first-child){margin-top:12px}
+.vrow{display:flex;gap:8px;align-items:center;margin-bottom:10px} .vrow .grow{display:grid;gap:6px}
+@media(min-width:600px){.vrow .grow{grid-template-columns:1fr 1fr}}
+#vocIn{text-align:center;font-size:20px;font-weight:700}
 .cardrow .b{color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
 .empty{text-align:center;padding:26px 10px;color:var(--muted)}
 
@@ -805,7 +810,7 @@ function render(){
   $('#nav').innerHTML = TABS.map(([k,e,l]) => `<button class="${k===tab?'on':''}" data-a="tab" data-k="${k}"><span>${e}</span>${l}</button>`).join('');
   document.body.classList.toggle('studying', route.name==='session'); document.body.classList.toggle('nofab', ['done','read'].includes(route.name) || !!pickIds); applyKartyColor();
   $('#app').innerHTML = `<div class="view ${['session','done','more'].includes(route.name)?'narrow':''}">${PAGES[route.name]()}${route.name==='session' ? '' : `<p class="madewith" data-a="secret">Gemacht mit ❤️ für ${esc(S.name)}</p>`}</div>`;
-  if (route.name==='session') bindCard();
+  if (route.name==='session'){ bindCard(); $('#vocIn')?.focus({preventScroll:true}); }
   /* An einem besonderen Tag regnet es beim ersten Öffnen Konfetti */
   if (route.name==='home' && specialsToday().length && S.specialSeen!==dayStr()){ S.specialSeen = dayStr(); save(); setTimeout(confetti, 350); }
 }
@@ -877,7 +882,8 @@ const PAGES = {
     }
     return `<div class="topbar"><h1>Fächer</h1><button class="iconbtn" data-a="editSubject" title="Neues Fach">＋</button></div>
       <input type="search" id="q" placeholder="🔍 In allen Karten suchen …" value="${esc(route.q||'')}" autocomplete="off">
-      <div style="height:12px"></div><div id="list">${body}</div>`;
+      <div style="height:12px"></div><div id="list">${body}</div>
+      ${S.subjects.some(isVocSubj) ? '' : `<button class="btn ghost block" data-a="addEnglish">💬 Fach „Englisch“ für Vokabeln anlegen</button>`}`;
   },
 
   /* --- Ein Fach: zeigt die Themen --- */
@@ -887,38 +893,38 @@ const PAGES = {
     const ex = S.exams.filter(e=>e.subjectId===s.id && daysUntil(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
     return `<div class="topbar"><button class="iconbtn" data-a="tab" data-k="subjects">‹</button><h1>${esc(s.emoji||'')} ${esc(s.name)}</h1>
         <button class="iconbtn" data-a="editSubject" data-id="${s.id}" title="Bearbeiten">✎</button></div>
-      <div class="box">${barHtml(n)}<div class="legend"><span>${n.know} von ${plural(n.total,'Karte','Karten')} kann ich</span>${ex?`<span>📅 ${esc(ex.title)}: ${dayLabel(ex.date)}</span>`:''}</div></div>
+      <div class="box">${progHtml(cardsOfSubject(s.id))}${ex?`<div class="legend"><span>📅 ${esc(ex.title)}: ${dayLabel(ex.date)}</span></div>`:''}</div>
       <div class="row" style="margin-bottom:12px"><button class="btn grow" data-a="studySubject" data-id="${s.id}" ${n.total?'':'disabled'}>✨ Fach lernen</button>
         <button class="btn ghost" data-a="editTopic" data-sid="${s.id}">＋ Thema</button></div>
       ${n.total?`<button class="btn ghost block sm" style="margin-bottom:12px" data-a="openRead" data-sid="${s.id}">📖 Alle Karten durchlesen oder drucken</button>`:''}
       ${ts.length ? '<div class="grid2">'+ts.map(t=>{ const m = count(cardsOfTopic(t.id));
         return `<div class="box"><button class="tile" data-a="openTopic" data-id="${t.id}"><span class="grow"><b>${esc(t.name)}</b>
           <span class="muted small">${plural(m.total,'Karte','Karten')}</span><div style="margin-top:8px">${barHtml(m)}</div></span><span class="chev">›</span></button></div>`; }).join('')+'</div>'
-        : `<div class="empty">Noch keine Themen in diesem Fach.<br>Ein Thema ist z. B. ein Kapitel oder eine Unterrichtsreihe.</div>`}`;
+        : `<div class="empty">Noch keine Themen in diesem Fach.<br>${isVocSubj(s) ? 'Leg ein Thema an, z. B. „Unit 1“. Darin sammelst du deine Vokabeln.' : 'Ein Thema ist z. B. ein Kapitel oder eine Unterrichtsreihe.'}</div>`}`;
   },
 
   /* --- Ein Thema: zeigt die Karten --- */
   topic(){
     const t = topic(route.id); if(!t) return PAGES.subjects();
-    const cs = cardsOfTopic(t.id), n = count(cs);
+    const cs = cardsOfTopic(t.id), n = count(cs), voc = isVocTopic(t);
     return `<div class="topbar"><button class="iconbtn" data-a="openSubject" data-id="${t.subjectId}">‹</button><h1>${esc(t.name)}</h1>
         <button class="iconbtn" data-a="editTopic" data-id="${t.id}" title="Bearbeiten">✎</button></div>
-      <div class="box">${barHtml(n)}<div class="legend"><span>${n.know} von ${plural(n.total,'Karte','Karten')} kann ich</span></div></div>
-      <button class="btn block" data-a="studyTopic" data-id="${t.id}" ${n.total?'':'disabled'}>✨ Thema lernen</button>
-      <div class="row" style="margin:8px 0 14px"><button class="btn ghost grow" data-a="editCard" data-tid="${t.id}">＋ Karte</button>
-        <button class="btn ghost grow" data-a="importText" data-tid="${t.id}">📝 Aus Text</button></div>
+      <div class="box">${progHtml(cs)}</div>
+      <button class="btn block" data-a="studyTopic" data-id="${t.id}" ${n.total?'':'disabled'}>✨ ${cs.some(c=>c.vocab)?'Vokabeln':'Thema'} lernen</button>
+      <div class="row" style="margin:8px 0 14px"><button class="btn ghost grow" data-a="editCard" data-tid="${t.id}">＋ ${voc?'Vokabel':'Karte'}</button>
+        ${voc ? `<button class="btn ghost grow" data-a="importVoc" data-tid="${t.id}">📸 Aus Foto</button>` : `<button class="btn ghost grow" data-a="importText" data-tid="${t.id}">📝 Aus Text</button>`}</div>
       ${cs.length && !pickIds ? `<div class="row" style="margin:-6px 0 14px"><button class="btn ghost grow sm" data-a="openRead" data-tid="${t.id}">📖 Durchlesen</button><button class="btn ghost grow sm" data-a="pickMode">☑️ Mehrere auswählen</button></div>` : ''}
       ${pickIds ? `<div class="box pickbar"><b>${pickIds.size} von ${cs.length} ausgewählt</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
         <button class="btn ghost sm" data-a="pickAll">Alle</button><button class="btn ghost sm" data-a="pickMove">Verschieben</button><button class="btn ghost sm" data-a="pickStar">⭐</button>
         <button class="btn danger sm" data-a="pickDel">Löschen</button><button class="btn sm" data-a="pickDone">Fertig</button></div></div>` : ''}
-      ${cs.length ? `<div class="box cardlist">${cs.map(c=>cardRow(c)).join('')}</div>` : `<div class="empty">Noch keine Karten.<br>Schreib eine neue Karte oder füge einen Text ein.</div>`}`;
+      ${cs.length ? `<div class="box cardlist">${cs.map(c=>cardRow(c)).join('')}</div>` : `<div class="empty">${voc ? 'Noch keine Vokabeln.<br>Tippe eine ein oder fotografiere dein Vokabelblatt.' : 'Noch keine Karten.<br>Schreib eine neue Karte oder füge einen Text ein.'}</div>`}`;
   },
 
   /* --- Lernen: auswählen, was gelernt wird --- */
   study(){
     const st = S.study; if(!st.touched && !st.sel.length) st.sel = S.topics.map(t=>t.id);   /* beim ersten Mal ist alles ausgewählt */
     const sel = new Set(st.sel.filter(id=>topic(id)));
-    const pool = studyPool();
+    const pool = studyPool(), hasVoc = S.cards.some(c=>c.vocab && sel.has(c.topicId));
     const tree = S.subjects.map(s => { const ts = topicsOf(s.id).filter(t=>cardsOfTopic(t.id).length); if(!ts.length) return '';
       const on = ts.filter(t=>sel.has(t.id)).length, cls = on===ts.length?'on':on?'half':'';
       return `<button class="check ${cls}" data-a="selSubject" data-id="${s.id}"><span class="cb">${cls==='on'?'✓':cls?'–':''}</span><b class="grow">${esc(s.emoji||'')} ${esc(s.name)}</b></button>
@@ -932,7 +938,8 @@ const PAGES = {
       <div class="cols"><div><div class="box">${tree}</div></div><div>
       <label style="margin-top:0">Wie möchtest du lernen?</label>
       <div class="seg four">${[['flip','🃏 Umdrehen'],['type','✍️ Schreiben'],['quiz','🧩 Quiz'],['cloze','🔤 Lückentext']].map(([k,l])=>`<button class="${mode===k?'on':''}" data-a="setMode" data-k="${k}">${l}</button>`).join('')}</div>
-      <p class="muted small" style="margin-top:6px">${MT[mode]}</p>
+      <p class="muted small" style="margin-top:6px">${MT[mode]}${hasVoc && (mode==='type'||mode==='cloze') ? ' Bei Vokabeln tippst du die Übersetzung und die App prüft sie.' : ''}</p>
+      ${hasVoc ? `<label>Richtung bei Vokabeln</label>${dirSeg()}` : ''}
       <button class="check ${st.sprint?'on':''}" data-a="toggleSprint"><span class="cb">${st.sprint?'✓':''}</span><span class="grow"><b>🔥 Prüfungs-Sprint</b><br><span class="muted small">Für kurz vor der Arbeit: Jede Karte kommt in dieser Runde so oft wieder, bis du sie kannst. Du kannst den Sprint beliebig oft am Tag machen.</span></span></button>
       ${st.sprint ? '' : `<label>Welche Karten?</label>
       <div class="seg">${[['due','Fällig'],['all','Alle'],['hard','Schwere'],['new','Neue'],['star','⭐']].map(([k,l])=>`<button class="${st.filter===k?'on':''}" data-a="setFilter" data-k="${k}">${l}</button>`).join('')}</div>
@@ -951,30 +958,37 @@ const PAGES = {
   /* --- Lernen: die Karte selbst ---
      Es gibt drei Arten zu lernen: Umdrehen (flip), Schreiben (type) und Quiz (quiz). */
   session(){
-    const c = card(sess.queue[sess.i]); if(!c){ return PAGES.done(); }
+    const key = sess.queue[sess.i], c = keyCard(key); if(!c){ return PAGES.done(); }
+    const dir = c.vocab ? keyDir(key) : '', face = sides(c, dir), vt = sess.vt, want = dir==='de' ? 'Englisch' : 'Deutsch';
     const t = topic(c.topicId), s = t && subj(t.subjectId), left = sess.queue.length - sess.i - 1;
     /* Fürs Quiz braucht es genug andere Karten als falsche Antworten. Sonst wird die Karte normal umgedreht. */
-    const opts = sess.mode==='quiz' ? quizOpts(c) : null;
-    const cl = sess.mode==='cloze' ? clozeFor(c) : null;
-    const mode = sess.mode==='quiz' ? (opts ? 'quiz' : 'flip') : sess.mode==='cloze' ? (cl.word ? 'cloze' : 'flip') : (sess.mode||'flip');
+    const opts = sess.mode==='quiz' ? quizOpts(c, dir) : null;
+    const cl = sess.mode==='cloze' && !c.vocab ? clozeFor(c) : null;
+    const mode = c.vocab && (sess.mode==='type' || sess.mode==='cloze') ? 'voc' : sess.mode==='quiz' ? (opts ? 'quiz' : 'flip') : sess.mode==='cloze' ? (cl.word ? 'cloze' : 'flip') : (sess.mode||'flip');
     const hint = c.hint ? (sess.hint ? `<div class="box small hintbox">💡 ${esc(c.hint)}</div>` : `<div class="center" style="margin-bottom:10px"><button class="btn ghost sm" data-a="showHint">💡 Eselsbrücke zeigen</button></div>`) : '';
     const img = side => c.img && (c.imgSide||'back')===side ? `<img src="${c.img}" alt="">` : '';
     const draw = c.draw ? `<img src="${c.draw}" alt="Zeichnung">` : '';
-    const hello = {flip:'Los geht’s! Tippe auf die Karte. 🌿', type:'Schreib auf, was du weißt. Dann vergleichen wir. ✍️', quiz:'Welche Antwort passt? 🧩', cloze:'Welches Wort fehlt? 🔤'}[mode];
+    const hello = {flip:'Los geht’s! Tippe auf die Karte. 🌿', type:'Schreib auf, was du weißt. Dann vergleichen wir. ✍️', quiz:'Welche Antwort passt? 🧩', cloze:'Welches Wort fehlt? 🔤', voc:'Tipp die Übersetzung ein. ✍️'}[mode];
     const r = sess.react || {text: sess.sprint ? 'Sprint! Jede Karte kommt wieder, bis sie sitzt. 🔥' : hello};
-    const tag = `<span class="tag">${esc(s?.emoji||'')} ${esc(s?.name||'')} · ${esc(t?.name||'')}</span>`, sc = okColor(s?.color) ? `--sc:${s.color}` : '';
+    const tag = `<span class="tag">${dir ? DIRS_S[dir] : esc(s?.emoji||'')+' '+esc(s?.name||'')} · ${esc(t?.name||'')}</span>`, sc = okColor(s?.color) ? `--sc:${s.color}` : '';
     const rateBtns = on => `<div class="rate ${on?'':'off'}" id="rate">
         <button class="no" data-a="rate" data-s="no"><span>😵‍💫</span>Kann ich gar nicht</button>
         <button class="repeat" data-a="rate" data-s="repeat"><span>🔁</span>Nochmal wiederholen</button>
         <button class="know" data-a="rate" data-s="know"><span>🌟</span>Kann ich</button></div>`;
-    const question = `<div class="box qbox" style="${sc}">${tag}<div class="qtxt">${img('front')}${esc(c.front)}</div></div>`;
+    const question = `<div class="box qbox" style="${sc}">${tag}<div class="qtxt">${img('front')}${esc(face.front)}</div></div>`;
     let body;
     if (mode==='flip') body = `<div class="stage" id="stage">${left>1?'<div class="gcard g2"></div>':''}${left>0?'<div class="gcard g1"></div>':''}<div class="swipe" id="swipe">
         <span class="stamp know">Kann ich</span><span class="stamp no">Gar nicht</span><span class="stamp repeat">Nochmal</span>
         <div class="flip ${sess.flipped?'on':''}" id="flip" style="${sc}">
-          <div class="face front">${tag}<div class="txt"><div>${img('front')}${esc(c.front)}</div></div><span class="hint">Tippen zum Umdrehen · Wischen zum Einsortieren</span></div>
-          <div class="face back"><span class="tag">Antwort</span><div class="txt" id="backtxt"><div>${img('back')}${fmtBack(c.back)}${draw}${c.hint?`<p class="small muted" style="margin-top:10px">💡 ${esc(c.hint)}</p>`:''}</div></div><span class="hint">← gar nicht · ↑ nochmal · kann ich →</span></div>
+          <div class="face front">${tag}<div class="txt"><div>${img('front')}${esc(face.front)}</div></div><span class="hint">Tippen zum Umdrehen · Wischen zum Einsortieren</span></div>
+          <div class="face back"><span class="tag">${dir ? want : 'Antwort'}</span><div class="txt" id="backtxt"><div>${img('back')}${fmtBack(face.back)}${draw}${c.hint?`<p class="small muted" style="margin-top:10px">💡 ${esc(c.hint)}</p>`:''}</div></div><span class="hint">← gar nicht · ↑ nochmal · kann ich →</span></div>
         </div></div></div>${rateBtns(sess.flipped)}`;
+    else if (mode==='voc') body = question + (vt
+      ? `${vt.ok===1 ? '' : `<div class="box ans"><span class="tag">Deine Antwort</span>${vt.ans ? esc(vt.ans) : '<span class="muted">nichts geschrieben</span>'}</div>`}
+        <div class="box ans" style="background:var(--know-l)"><span class="tag">Richtige Antwort</span><b style="font-size:20px">${esc(face.back)}</b></div>
+        ${vt.ok ? '' : `<button class="btn block" data-a="quizNext">Weiter</button><div style="height:8px"></div>${vt.ans ? `<button class="btn ghost block sm" data-a="vocRight">War doch richtig</button><div style="height:12px"></div>` : ''}`}`
+      : `<input type="text" id="vocIn" placeholder="Auf ${want} …" aria-label="Übersetzung auf ${want}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(sess.vdraft||'')}"><div style="height:8px"></div>
+        <button class="btn block" data-a="checkVoc">Prüfen</button><div style="height:12px"></div>`);
     else if (mode==='type') body = question + (sess.shown
       ? `<div class="box ans"><span class="tag">Deine Antwort</span><div style="white-space:pre-line">${sess.typed ? esc(sess.typed) : '<span class="muted">nichts geschrieben</span>'}</div></div>
         <div class="box ans"><span class="tag">Richtige Antwort</span>${img('back')}${fmtBack(c.back)}${draw}</div>
@@ -989,7 +1003,7 @@ const PAGES = {
           <button class="btn block" data-a="checkCloze">Prüfen</button><div style="height:12px"></div>`); }
     else body = question + `<div class="opts">${opts.map(id=>{ const x = card(id); if(!x) return '';
         const cls = sess.pick ? (id===c.id ? 'ok' : id===sess.pick ? 'bad' : 'dim') : '';
-        return `<button class="opt ${cls}" data-a="pickOpt" data-id="${id}"><div>${fmtBack(x.back)}</div></button>`; }).join('')}</div>
+        return `<button class="opt ${cls}" data-a="pickOpt" data-id="${id}"><div>${fmtBack(sides(x,dir).back)}</div></button>`; }).join('')}</div>
       ${sess.pick && sess.pick!==c.id ? `<button class="btn block" data-a="quizNext">Weiter</button><div style="height:12px"></div>` : ''}`;
     return `<div class="topbar"><button class="iconbtn" data-a="quitStudy" title="Beenden">✕</button>
         <div class="grow"><div class="bar"><i class="k" style="width:${sess.i/sess.queue.length*100}%"></i></div></div>
@@ -1111,6 +1125,7 @@ const PAGES = {
       <h2>📸 Karten aus einem Foto</h2>
       <div class="box"><p>So wird aus einem Arbeitsblatt ein Stapel Karten:</p>
         <p class="small"><b>1.</b> Tippe auf „Anweisung kopieren“.<br><b>2.</b> Öffne die Claude-App, füge die Anweisung ein und hänge Fotos vom Arbeitsblatt an.<br><b>3.</b> Kopiere Claudes Antwort.<br><b>4.</b> Komm zurück und tippe auf „Antwort einfügen“.</p>
+        <p class="small muted">Vokabelblatt fotografiert? Dafür gibt es im Englisch-Fach in jedem Thema den Knopf „📸 Aus Foto“.</p>
         <pre class="prompt" id="prompt">${esc(PROMPT)}</pre>
         <div class="row"><button class="btn grow" data-a="copyPrompt">Anweisung kopieren</button><button class="btn ghost grow" data-a="importText">Antwort einfügen</button></div></div>
       <div class="row"><button class="btn ghost grow" data-a="openStats">📊 Statistik</button><button class="btn ghost grow" data-a="openBadges">🏅 Abzeichen</button></div>
@@ -1148,7 +1163,7 @@ function examRow(e){ const n = daysUntil(e.date), s = subj(e.subjectId), tn = (e
     ${(k=>n>=0&&k?`<button class="btn sm block" style="margin-top:10px" data-a="studyExam" data-id="${e.id}">✨ Dafür lernen · ${plural(k,'Karte','Karten')}</button>`:'')(examCards(e).length)}</div>`; }
 function cardRow(c, sub){
   if (pickIds && route.name==='topic') return `<button class="pick ${pickIds.has(c.id)?'on':''}" data-a="pickCard" data-id="${c.id}"><span class="cb">${pickIds.has(c.id)?'✓':''}</span><span class="grow"><b>${esc(c.front)}</b><div class="muted small" style="white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(c.back)}</div></span></button>`;
-  return `<button class="cardrow" data-a="editCard" data-id="${c.id}"><i class="dot ${c.status||'new'}" title="${STATUS[c.status||'new']}"></i>
+  return `<button class="cardrow" data-a="editCard" data-id="${c.id}">${c.vocab ? `<span class="ddots">${['de','en'].map(d=>`<i class="dot ${prog(c,d).status}" title="${DIRS[d]}: ${STATUS[prog(c,d).status]}"></i>`).join('')}</span>` : `<i class="dot ${c.status||'new'}" title="${STATUS[c.status||'new']}"></i>`}
   <span class="grow"><b>${esc(c.front)}</b>${sub?`<div class="muted small">${sub}</div>`:''}<div class="b">${esc(c.back)}</div></span>${c.star?'<span>⭐</span>':''}${c.draw?'<span>✏️</span>':''}${c.img?'<span>🖼️</span>':''}</button>`; }
 
 const PROMPT = `Du bekommst Fotos von Arbeitsblättern aus meiner Ausbildung zur Erzieherin. Erstelle daraus Karteikarten mit den wichtigsten Infos zum Lernen.
@@ -1202,20 +1217,88 @@ function parseCards(text, ctx={}){
   flush(); return out;
 }
 
+/* ---------- Vokabeln ----------
+   Eine Vokabel ist eine Karte mit vocab:true. Vorne steht immer Deutsch (front), hinten Englisch (back).
+   Der Lernstand wird für jede Richtung einzeln gemerkt: dirs.de = Deutsch → Englisch, dirs.en = Englisch → Deutsch.
+   In einer Lernrunde steht hinter der Kartennummer die Richtung, zum Beispiel "abc123|de". */
+const DIRS = {de:'Deutsch → Englisch', en:'Englisch → Deutsch'}, DIRS_S = {de:'DE → EN', en:'EN → DE'};
+const isVocSubj = s => !!s && (s.vocab ?? /^englisch/i.test(s.name||''));
+const isVocTopic = t => !!t && isVocSubj(subj(t.subjectId));
+const vdir = () => S.study.vdir || 'de';
+const isHard = p => p.status==='repeat' || p.status==='no';
+function prog(c, dir){ if (!c.vocab || !dir) return c; const d = c.dirs || (c.dirs = {}); return d[dir] || (d[dir] = {status:'new'}); }
+/* Gesamtstand einer Vokabel aus beiden Richtungen. "Kann ich" gilt erst, wenn beide Richtungen sitzen. */
+function syncVoc(c){ if (!c.vocab) return; const ps = ['de','en'].map(d=>prog(c,d)), has = s => ps.some(p=>p.status===s), due = ps.filter(p=>!isNew(p) && p.due).map(p=>p.due).sort();
+  c.status = has('no') ? 'no' : has('repeat') ? 'repeat' : ps.every(p=>p.status==='know') ? 'know' : 'new';
+  if (due.length) c.due = due[0]; else delete c.due;
+  c.miss = ps.reduce((a,p)=>a+(p.miss||0), 0); c.last = Math.max(0, ...ps.map(p=>p.last||0)); }
+const keyCard = k => card(String(k).split('|')[0]), keyDir = k => String(k).split('|')[1] || '', keyProg = k => prog(keyCard(k), keyDir(k));
+const sides = (c, dir) => c.vocab && dir==='en' ? {front:c.back, back:c.front} : {front:c.front, back:c.back};
+/* Für eine Karte die Richtung aussuchen. Bei "gemischt" entscheidet der Zufall. Passt keine Richtung, kommt null zurück. */
+function unitKey(c, ok = () => true, dirs = vdir()==='mix' ? ['de','en'] : [vdir()]){ if (!c.vocab) return ok(c) ? c.id : null;
+  const ds = dirs.filter(d=>ok(prog(c,d))); return ds.length ? c.id+'|'+pick(ds) : null; }
+const hardKeys = cs => cs.map(c=>unitKey(c, isHard, ['de','en'])).filter(Boolean);
+const dirSeg = () => `<div class="seg">${[['de','DE → EN'],['en','EN → DE'],['mix','🔀 Gemischt']].map(([k,l])=>`<button class="${vdir()===k?'on':''}" data-a="setDir" data-k="${k}">${l}</button>`).join('')}</div>
+  <p class="muted small" style="margin-top:6px">${{de:'Du siehst das deutsche Wort und suchst das englische.', en:'Du siehst das englische Wort und suchst das deutsche.', mix:'Mal kommt das deutsche Wort, mal das englische.'}[vdir()]}</p>`;
+/* Fortschritt: bei Vokabeln ein Balken je Richtung */
+function progHtml(cs){ const vs = cs.filter(c=>c.vocab), rest = cs.filter(c=>!c.vocab), line = (l, n) => `<div class="dirbar"><b>${l}</b><span class="muted">${n.know} von ${n.total} kann ich</span></div>${barHtml(n)}`;
+  if (!vs.length){ const n = count(cs); return `${barHtml(n)}<div class="legend"><span>${n.know} von ${plural(n.total,'Karte','Karten')} kann ich</span></div>`; }
+  return ['de','en'].map(d=>line(DIRS[d], count(vs.map(c=>prog(c,d))))).join('') + (rest.length ? line('Normale Karten', count(rest)) : ''); }
+/* ----- Getippte Antwort prüfen -----
+   Groß- und Kleinschreibung, Satzzeichen, Artikel und "to" sind egal. Stehen mehrere Übersetzungen da, reicht eine. */
+const vocBare = x => String(x||'').toLowerCase().normalize('NFC').replace(/['’‘`´]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^(to|the|an?|der|die|das|eine?) (?=.)/,'');
+function vocParts(text){ const ps = String(text||'').split(/[,;\/|]|\s(?:oder|or)\s/).map(x=>x.trim()).filter(Boolean); return ps.length>1 && ps.every(p=>p.split(/\s+/).length<=3) ? ps : [String(text||'')]; }
+function vocForms(text){ const out = new Set(); for (const p of [text, ...vocParts(text)]) for (const x of [p.replace(/\([^)]*\)/g,' '), p.replace(/[()]/g,'')]){ const b = vocBare(x); if (b) out.add(b); } return out; }
+function typoDist(a, b){ if (a.length===b.length){ const d = [...a].map((x,i)=>x!==b[i]?i:-1).filter(i=>i>=0); if (d.length===2 && d[1]===d[0]+1 && a[d[0]]===b[d[1]] && a[d[1]]===b[d[0]]) return 1; } return lev(a, b); }
+/* 0 = falsch, 1 = richtig, 2 = richtig mit kleinem Tippfehler */
+function vocCheck(c, dir, ans){ const right = vocForms(sides(c,dir).back), a = vocBare(ans); if (!a) return 0;
+  if (right.has(a) || vocParts(ans).every(p=>right.has(vocBare(p)))) return 1;
+  /* Ist das Getippte eine andere Vokabel (house statt horse), war es kein Tippfehler */
+  if (S.cards.some(x=>x.vocab && x.id!==c.id && vocForms(sides(x,dir).back).has(a))) return 0;
+  return [...right].some(w=>{ const tol = w.length>=11 ? 2 : w.length>=6 ? 1 : 0; return tol && typoDist(a, w)<=tol; }) ? 2 : 0; }
+const sameVoc = (a, b) => vocBare(a.front)===vocBare(b.front) && vocBare(a.back)===vocBare(b.back);
+
+const VOC_PROMPT = `Du bekommst Fotos von einem Vokabelblatt oder einer Vokabelliste (Deutsch und Englisch). Schreibe alle Vokabeln ab.
+
+Regeln:
+- Eine Vokabel pro Zeile: links Deutsch, dann " = ", rechts Englisch.
+- Deutsche Hauptwörter mit Artikel, englische Verben mit "to".
+- Gibt es mehrere Übersetzungen, trenne sie mit einem Komma.
+- Nimm nur Vokabeln, die wirklich auf dem Blatt stehen. Fehlt auf dem Blatt eine Übersetzung, ergänze sie.
+- Keine Überschriften, keine Nummern, keine Lautschrift.
+
+Antworte NUR mit einem Codeblock in genau diesem Format, ohne Text davor oder danach:
+
+der Hund = dog
+laufen, rennen = to run
+glücklich = happy`;
+/* Claudes Antwort in Vokabeln umwandeln: eine pro Zeile, getrennt durch "=", " - ", "|" oder Tabulator */
+function parseVocab(text){ const out = [];
+  for (const raw of String(text||'').replace(/\r/g,'').split('\n')){
+    const l = raw.replace(/\*\*/g,'').trim().replace(/^\|/,'').replace(/\|$/,'').replace(/^\s*(?:[-•*–]|\d+[.)])\s+/,'').trim();
+    if (!l || /^```/.test(l) || /^(fach|thema)\s*:/i.test(l)) continue;
+    const m = l.match(/^(.+?)\s*(?:=|\t|\||::|\s[-–—]\s)\s*(.+)$/); if (!m) continue;
+    const v = {front:m[1].trim(), back:m[2].trim()}; if (/^deutsch$/i.test(v.front) || !vocBare(v.front) || !vocBare(v.back)) continue;
+    if (!out.some(x=>sameVoc(x,v))) out.push(v); }
+  return out; }
+let vocCtx = {}, vimp = {cards:[], tid:'', text:''};
+function vocPool(){ const cs = vocCtx.tid ? cardsOfTopic(vocCtx.tid) : cardsOfSubject(vocCtx.sid), ok = {due:isDue, hard:isHard}[vocCtx.f]; return cs.map(c=>unitKey(c, ok)).filter(Boolean); }
+const topicOpts = (sel, full) => S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${full?esc(s.name)+' · ':''}${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+const vocSeg = k => `<div class="seg" style="margin-bottom:8px"><button class="${k==='voc'?'on':''}" data-a="vocKind" data-k="voc">Vokabel</button><button class="${k==='card'?'on':''}" data-a="vocKind" data-k="card">Normale Karte</button></div>`;
+
 /* ---------- 5. Lernmodus ---------- */
 let sess = {queue:[], i:0, last:{}, hist:[], again:{}, flipped:false};
 function studyPool(){ const sel = new Set(S.study.sel), f = S.study.sprint ? 'all' : S.study.filter;
-  let cs = S.cards.filter(c=>sel.has(c.topicId));
-  if (f==='due') cs = cs.filter(isDue);
-  if (f==='hard') cs = cs.filter(c=>c.status==='repeat'||c.status==='no');
-  if (f==='new') cs = cs.filter(isNew);
-  if (f==='star') cs = cs.filter(c=>c.star);
-  return cs; }
+  const cs = S.cards.filter(c=>sel.has(c.topicId) && (f!=='star' || c.star)), ok = {due:isDue, hard:isHard, new:isNew}[f];
+  return cs.map(c=>unitKey(c, ok)).filter(Boolean); }
 /* Quiz: drei falsche Antworten suchen, am liebsten aus demselben Thema, sonst aus dem Fach, sonst von überall */
-function quizOpts(c){ const key = c.id+':'+sess.i; if (sess.q && sess.q.key===key) return sess.q.opts;
-  const t = topic(c.topicId), seen = new Set([c.back.trim().toLowerCase()]), out = [];
+function quizOpts(c, dir){ const key = c.id+':'+sess.i; if (sess.q && sess.q.key===key) return sess.q.opts;
+  const t = topic(c.topicId), me = sides(c,dir), seen = new Set([me.back.trim().toLowerCase()]), out = [];
   for (const pool of [cardsOfTopic(c.topicId), t ? cardsOfSubject(t.subjectId) : [], S.cards]){
-    for (const x of shuffle(pool)){ const k = x.back.trim().toLowerCase(); if (x.id===c.id || seen.has(k)) continue; seen.add(k); out.push(x.id); if (out.length===3) break; }
+    for (const x of shuffle(pool)){ const y = sides(x,dir), k = y.back.trim().toLowerCase(); if (x.id===c.id || !x.vocab!==!c.vocab || seen.has(k)) continue;
+      /* Hat eine andere Vokabel dieselbe Frage, wäre ihre Antwort auch richtig */
+      if (c.vocab && vocBare(y.front)===vocBare(me.front)) continue;
+      seen.add(k); out.push(x.id); if (out.length===3) break; }
     if (out.length===3) break; }
   sess.q = {key, opts: out.length>=2 ? shuffle([c.id, ...out]) : null}; return sess.q.opts; }
 /* ----- Lern-Timer: erst lernen, dann Pause ----- */
@@ -1249,9 +1332,9 @@ function finishSession(){ if (sess.counted) return; sess.counted = true; const v
   save(); noteBadges(); }
 /* Eine Lernrunde starten. opt.sprint = Prüfungs-Sprint, opt.goal = Anzahl Karten als Ziel */
 function startSession(cards, opt={}){ if(!cards.length) return toast('Keine Karten zum Lernen');
-  let ids = cards.map(c=>c.id); if (S.study.shuffle) ids = shuffle(ids);
+  let ids = cards.map(x=>typeof x==='string' ? x : unitKey(x)).filter(k=>k && keyCard(k)); if(!ids.length) return toast('Keine Karten zum Lernen'); if (S.study.shuffle) ids = shuffle(ids);
   /* Im Sprint zuerst die Karten, die noch nicht sitzen */
-  if (opt.sprint) ids.sort((a,b)=>(card(a).status==='know') - (card(b).status==='know'));
+  if (opt.sprint) ids.sort((a,b)=>(keyProg(a).status==='know') - (keyProg(b).status==='know'));
   if (opt.goal) ids = ids.slice(0, opt.goal);
   sess = {queue:ids, all:ids.slice(), i:0, last:{}, hist:[], again:{}, flipped:false, sprint:!!opt.sprint, goal:opt.goal||0, combo:0, mode:opt.mode||S.study.mode||'flip'};
   if (S.study.timer){ if (!tm.on) startTimer(); } else stopTimer();
@@ -1259,23 +1342,25 @@ function startSession(cards, opt={}){ if(!cards.length) return toast('Keine Kart
 function flip(){ sess.flipped = !sess.flipped; $('#flip')?.classList.toggle('on', sess.flipped); if(sess.flipped){ sess.seen = true; $('#rate')?.classList.remove('off'); } }
 const h0 = (c, status) => c.status==='no' && status==='know';
 function rate(status){
-  const c = card(sess.queue[sess.i]); if(!c || sess.busy) return; sess.busy = true;
-  if (h0(c, status)) S.stats.cracked = st('cracked')+1;
-  const h = {id:c.id, status, prev:{status:c.status, due:c.due, lv:c.lv, last:c.last, miss:c.miss||0}, prevLast:sess.last[c.id], prevStreak:{...S.streak}, combo:sess.combo, react:sess.react, ins:-1};
-  c.status = status; c.last = Date.now(); sess.last[c.id] = status; S.reviewed++; if (status==='no') c.miss = (c.miss||0)+1;
+  /* k = Karte mit Richtung, p = wo der Lernstand steht (bei Vokabeln je Richtung, sonst die Karte selbst) */
+  const k = sess.queue[sess.i], c = keyCard(k); if(!c || sess.busy) return; sess.busy = true; const p = keyProg(k);
+  if (h0(p, status)) S.stats.cracked = st('cracked')+1;
+  const h = {id:k, status, prev:{status:p.status, due:p.due, lv:p.lv, last:p.last, miss:p.miss||0}, prevLast:sess.last[k], prevStreak:{...S.streak}, combo:sess.combo, react:sess.react, ins:-1};
+  p.status = status; p.last = Date.now(); sess.last[k] = status; S.reviewed++; if (status==='no') p.miss = (p.miss||0)+1;
   /* Im Sprint bleibt der normale Lernplan unberührt, damit man beliebig oft wiederholen kann */
-  if (!sess.sprint) schedule(c, status);
+  if (!sess.sprint) schedule(p, status);
+  syncVoc(c);
   /* Karte in derselben Runde nochmal einreihen */
   let gap = 0;
   if (sess.sprint){ gap = status==='no' ? 3 : status==='repeat' ? 6 : 0; }
-  else if (S.settings.requeue && status==='no' && (sess.again[c.id]||0) < 2){ gap = 4; }
-  if (gap){ h.ins = Math.min(sess.i+1+gap, sess.queue.length); sess.queue.splice(h.ins, 0, c.id); sess.again[c.id] = (sess.again[c.id]||0)+1; }
+  else if (S.settings.requeue && status==='no' && (sess.again[k]||0) < 2){ gap = 4; }
+  if (gap){ h.ins = Math.min(sess.i+1+gap, sess.queue.length); sess.queue.splice(h.ins, 0, k); sess.again[k] = (sess.again[k]||0)+1; }
   const today = dayStr(), l = S.log[today] || (S.log[today] = {n:0,know:0,repeat:0,no:0}); l.n++; l[status]++;
   if (S.streak.last && daysUntil(S.streak.last)<=-7) S.stats.comeback = st('comeback')+1;
   if (S.streak.last !== today){ S.streak.count = (S.streak.last && daysUntil(S.streak.last)===-1) ? S.streak.count+1 : 1; S.streak.last = today; S.streak.best = Math.max(S.streak.best||0, S.streak.count); }
   /* Karty reagiert */
   sess.combo = status==='know' ? sess.combo+1 : 0; S.stats.combo = Math.max(st('combo'), sess.combo);
-  if (!sess.shown && !sess.pick && !(sess.cl && sess.cl.done)) S.stats.flips = st('flips')+1;
+  if (!sess.shown && !sess.pick && !sess.vt && !(sess.cl && sess.cl.done)) S.stats.flips = st('flips')+1;
   if ([0,6].includes(new Date().getDay())) S.stats.weekend = st('weekend')+1;
   sess.react = status==='know' ? (sess.combo>=10 && sess.combo%5===0 ? {text:`${sess.combo} in Folge! Ich flippe aus! 🤩`, mood:'clap'}
       : sess.combo>=5 ? {text:`${sess.combo} in Folge! Ich klatsche für dich!`, mood:'clap'}
@@ -1289,17 +1374,17 @@ function rate(status){
   sess.hist.push(h); save(); noteBadges();
   const sw = $('#swipe'); const to = {know:'translate(120%,-10%) rotate(18deg)', no:'translate(-120%,-10%) rotate(-18deg)', repeat:'translate(0,-120%)'}[status];
   if (sw){ sw.style.transition = ''; sw.style.transform = to; sw.style.opacity = '0'; }
-  setTimeout(()=>{ sess.busy = false; sess.i++; sess.flipped = false; sess.seen = false; sess.shown = false; sess.typed = ''; sess.pick = null; sess.hint = false; sess.cl = null;
+  setTimeout(()=>{ sess.busy = false; sess.i++; sess.flipped = false; sess.seen = false; sess.shown = false; sess.typed = ''; sess.pick = null; sess.hint = false; sess.cl = null; sess.vt = null; sess.vdraft = '';
     if (sess.i >= sess.queue.length){ finishSession(); go('done'); confetti(); } else render(); }, 260);
 }
 /* Letzte Einsortierung zurücknehmen. Während die Karte noch wegfliegt (busy), passiert nichts. */
-function undo(){ if (sess.busy) return; const h = sess.hist.pop(); if(!h) return; const c = card(h.id);
-  if (c) Object.assign(c, h.prev);
+function undo(){ if (sess.busy) return; const h = sess.hist.pop(); if(!h) return; const c = keyCard(h.id);
+  if (c){ Object.assign(keyProg(h.id), h.prev); syncVoc(c); }
   if (h.ins>=0 && sess.queue[h.ins]===h.id){ sess.queue.splice(h.ins,1); sess.again[h.id]--; }
   if (h.prevLast) sess.last[h.id] = h.prevLast; else delete sess.last[h.id];
   const l = S.log[dayStr()]; if (l && l.n>0){ l.n--; l[h.status] = Math.max(0, l[h.status]-1); if(!l.n) delete S.log[dayStr()]; }
   S.streak = h.prevStreak; S.reviewed = Math.max(0, S.reviewed-1);
-  sess.combo = h.combo; sess.react = h.react; sess.i--; sess.flipped = false; sess.seen = false; sess.shown = false; sess.typed = ''; sess.pick = null; sess.hint = false; sess.cl = null; save(); if (route.name!=='session') route = {name:'session'}; render(); }
+  sess.combo = h.combo; sess.react = h.react; sess.i--; sess.flipped = false; sess.seen = false; sess.shown = false; sess.typed = ''; sess.pick = null; sess.hint = false; sess.cl = null; sess.vt = null; sess.vdraft = ''; save(); if (route.name!=='session') route = {name:'session'}; render(); }
 
 /* Wischen und Tippen auf der Karte */
 function bindCard(){
@@ -1446,20 +1531,24 @@ const A = {
       <label>Symbol</label><div id="f_emoji" data-v="${esc(s?.emoji||'📘')}" style="display:flex;flex-wrap:wrap;gap:6px">${EMOJIS.map(e=>`<button class="iconbtn" data-a="pickEmoji" data-e="${e}" style="${e===(s?.emoji||'📘')?'outline:3px solid var(--accent)':''}">${e}</button>`).join('')}</div>
       <label>Farbe</label><div class="swatches" id="f_color" data-v="${okColor(s?.color)||SUBJECT_COLORS[S.subjects.length%SUBJECT_COLORS.length]}">${SUBJECT_COLORS.map(c=>`<button data-a="pickColor" data-c="${c}" style="background:${c}" class="${c===(okColor(s?.color)||SUBJECT_COLORS[S.subjects.length%SUBJECT_COLORS.length])?'on':''}" title="Farbe"></button>`).join('')}
         <input type="color" id="f_colorIn" value="${okColor(s?.color)||'#A9C99F'}" title="Eigene Farbe"><span class="muted small">eigene</span></div>
+      <button class="check ${isVocSubj(s)?'on':''}" id="f_voc" data-a="vocField" data-new="${s?'':1}" style="margin-top:8px"><span class="cb">${isVocSubj(s)?'✓':''}</span><span class="grow"><b>Englisch-Vokabeln</b><br><span class="muted small">In diesem Fach legst du Vokabeln mit Deutsch und Englisch an.</span></span></button>
       <div style="height:16px"></div><button class="btn block" data-a="saveSubject" data-id="${s?.id||''}">Speichern</button>
       ${s?`<div style="height:8px"></div><button class="btn danger block sm" data-a="delSubject" data-id="${s.id}">Fach löschen</button>`:''}`); },
   pickEmoji(d, el){ $('#f_emoji').dataset.v = d.e; $('#f_emoji').querySelectorAll('button').forEach(b=>b.style.outline=''); el.style.outline='3px solid var(--accent)'; },
   pickColor(d, el){ $('#f_color').dataset.v = d.c; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
   saveSubject(d){ const name = $('#f_name').value.trim(); if(!name) return toast('Bitte einen Namen eingeben');
-    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; s.color = okColor($('#f_color').dataset.v); delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); noteBadges(); },
+    let s = d.id && subj(d.id); if(!s){ s = {id:uid()}; S.subjects.push(s); } s.name = name; s.emoji = $('#f_emoji').dataset.v; s.color = okColor($('#f_color').dataset.v); s.vocab = $('#f_voc').classList.contains('on'); delete s.demo; save(); closeSheet(); go('subject',{id:s.id}); noteBadges(); },
   delSubject(d){ const n = cardsOfSubject(d.id).length; ask(`Fach wirklich löschen? ${n ? plural(n,'Karte geht','Karten gehen')+' mit in den Papierkorb.' : ''}`, 'Fach löschen', () => {
     toTrash('subject', subj(d.id).name, {subjects:[subj(d.id)], topics:topicsOf(d.id), cards:cardsOfSubject(d.id)});
     const tids = new Set(topicsOf(d.id).map(t=>t.id)); S.cards = S.cards.filter(c=>!tids.has(c.topicId)); S.topics = S.topics.filter(t=>t.subjectId!==d.id); S.subjects = S.subjects.filter(s=>s.id!==d.id);
     S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); go('subjects'); toast('In den Papierkorb gelegt'); }); },
 
+  addEnglish(){ const s = {id:uid(), name:'Englisch', emoji:'💬', color:'#B7C9E2', vocab:true}; S.subjects.push(s); save(); go('subject', {id:s.id}); noteBadges(); },
+  vocField(d, el){ el.dataset.t = 1; A.starField(d, el); },
+
   /* Thema anlegen / bearbeiten */
   editTopic(d){ const t = d.id && topic(d.id);
-    sheet(`${sheetHead(t?'Thema bearbeiten':'Neues Thema')}<label>Name</label><input type="text" id="f_name" value="${esc(t?.name||'')}" placeholder="z. B. Bindungstheorie" maxlength="60" autofocus>
+    sheet(`${sheetHead(t?'Thema bearbeiten':'Neues Thema')}<label>Name</label><input type="text" id="f_name" value="${esc(t?.name||'')}" placeholder="${isVocSubj(subj(d.sid||t?.subjectId)) ? 'z. B. Unit 1' : 'z. B. Bindungstheorie'}" maxlength="60" autofocus>
       <div style="height:16px"></div><button class="btn block" data-a="saveTopic" data-id="${t?.id||''}" data-sid="${d.sid||t?.subjectId||''}">Speichern</button>
       ${t?`<label>Reihenfolge im Fach</label><div class="row"><button class="btn ghost grow sm" data-a="moveTopic" data-id="${t.id}" data-dir="-1">↑ Nach oben</button><button class="btn ghost grow sm" data-a="moveTopic" data-id="${t.id}" data-dir="1">↓ Nach unten</button></div>
         <div style="height:12px"></div><button class="btn danger block sm" data-a="delTopic" data-id="${t.id}">Thema löschen</button>`:''}`); },
@@ -1479,9 +1568,11 @@ const A = {
   /* Umschalter im Schnell-Formular: eine Karte tippen oder mehrere aus Text. Das gewählte Thema wandert mit. */
   quickMode(d){ const tid = ($('#f_topic') || $('#imp_topic'))?.value; if (d.m==='text') A.importText({tid, pick:1}); else A.editCard({tid, pick:1}); },
   /* Karte anlegen / bearbeiten */
-  editCard(d){ const c = d.id && card(d.id); draftImg = c?.img || ''; draftDraw = c?.draw || '';
+  editCard(d){ const c = d.id && card(d.id); if (c ? c.vocab : isVocTopic(topic(d.tid)) && !d.plain) return A.editVoc(d);
+    draftImg = c?.img || ''; draftDraw = c?.draw || '';
     sheet(`${sheetHead(c?'Karte bearbeiten':'Neue Karte')}
-      ${!c&&d.pick?`<div class="seg"><button class="on">Eine Karte</button><button data-a="quickMode" data-m="text">Mehrere aus Text</button></div><label>Wohin? (Fach · Thema)</label><select id="f_topic">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
+      ${!c && isVocTopic(topic(d.tid)) ? vocSeg('card') : ''}
+      ${!c&&d.pick?`<div class="seg"><button class="on">Eine Karte</button><button data-a="quickMode" data-m="text">Mehrere aus Text</button></div><label>Wohin? (Fach · Thema)</label><select id="f_topic" data-old="${d.tid}">${S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===d.tid?'selected':''}>${esc(s.name)} · ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
       <label>Vorderseite (Frage oder Begriff)</label><textarea id="f_front" rows="2" style="min-height:64px" autofocus>${esc(c?.front||'')}</textarea>
       <label>Rückseite (Antwort)</label><textarea id="f_back" rows="5" placeholder="Tipp: Zeilen mit „- “ werden zu Stichpunkten">${esc(c?.back||'')}</textarea>
       <label>Bild (optional)</label><div class="row"><button class="btn ghost sm" data-a="pickImg">🖼️ Bild wählen</button>
@@ -1513,10 +1604,65 @@ const A = {
       c = {id:uid(), topicId:tid, status:'new', created:Date.now()}; S.cards.push(c); S.lastTopic = tid; }
     const moved = $('#f_topic') && topic($('#f_topic').value) && $('#f_topic').value!==c.topicId; if (moved) c.topicId = $('#f_topic').value;
     c.front = front; c.back = back; c.img = draftImg; c.draw = draftDraw; c.hint = $('#f_hint').value.trim(); c.star = $('#f_star').classList.contains('on'); c.imgSide = $('#f_side').value; if($('#f_status') && $('#f_status').value !== (c.status||'new')){ c.status = $('#f_status').value; c.due = dayStr(); c.lv = c.status==='know' ? 1 : 0; } save();
-    if(d.more){ toast(d.pick ? 'Gespeichert in „'+topic(c.topicId).name+'“ 🌿' : 'Gespeichert 🌿'); A.editCard({tid:c.topicId, pick:d.pick}); render(); } else if(d.pick && !d.id){ closeSheet(); render(); toast('Gespeichert in „'+topic(c.topicId).name+'“ 🌿'); } else { closeSheet(); render(); if (moved) toast('Karte verschoben nach „'+topic(c.topicId).name+'“'); }
+    if(d.more){ toast(d.pick ? 'Gespeichert in „'+topic(c.topicId).name+'“ 🌿' : 'Gespeichert 🌿'); A.editCard({tid:c.topicId, pick:d.pick, plain:1}); render(); } else if(d.pick && !d.id){ closeSheet(); render(); toast('Gespeichert in „'+topic(c.topicId).name+'“ 🌿'); } else { closeSheet(); render(); if (moved) toast('Karte verschoben nach „'+topic(c.topicId).name+'“'); }
     noteBadges(); },
+  /* Vokabel anlegen / bearbeiten */
+  vocKind(d){ const b = $('#panel [data-pick][data-tid]'), x = {tid: $('#f_topic')?.value || b.dataset.tid, pick: b.dataset.pick}; if (d.k==='card') A.editCard({...x, plain:1}); else A.editVoc(x); },
+  editVoc(d){ const c = d.id && card(d.id);
+    sheet(`${sheetHead(c?'Vokabel bearbeiten':'Neue Vokabel')}
+      ${c?'':vocSeg('voc')}
+      ${!c&&d.pick?`<label>Wohin? (Fach · Thema)</label><select id="f_topic" data-old="${d.tid}">${topicOpts(d.tid, 1)}</select>`:''}
+      <label>Deutsch</label><input type="text" id="v_de" lang="de" maxlength="200" autocomplete="off" enterkeyhint="next" placeholder="z. B. der Hund" value="${esc(c?.front||'')}" autofocus>
+      <label>Englisch</label><input type="text" id="v_en" lang="en" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="z. B. dog" value="${esc(c?.back||'')}">
+      <p class="muted small" style="margin-top:6px">Mehrere Übersetzungen trennst du mit einem Komma. Beim Tippen reicht dann eine davon.</p>
+      <label>💡 Eselsbrücke (optional)</label><input type="text" id="f_hint" maxlength="160" value="${esc(c?.hint||'')}" placeholder="Ein Merksatz, der dir beim Lernen hilft">
+      <button class="check ${c?.star?'on':''}" id="f_star" data-a="starField" style="margin-top:8px"><span class="cb">${c?.star?'✓':''}</span><span class="grow">⭐ Mit Stern markieren <span class="muted small">(zum gezielten Üben)</span></span></button>
+      ${c?`<label>Thema</label><select id="f_topic">${topicOpts(c.topicId)}</select>
+        ${['de','en'].map(x=>{ const p = prog(c,x); return `<label>${DIRS[x]} <span class="muted" style="font-weight:500">· ${dueLabel(p)}</span></label><div class="seg" data-dir="${x}" data-v="${p.status}">${[['new','Neu'],['no','Gar nicht'],['repeat','Nochmal'],['know','Kann ich']].map(([k,l])=>`<button class="${p.status===k?'on':''}" data-a="setDirStatus" data-k="${k}" style="font-size:12.5px">${l}</button>`).join('')}</div>`; }).join('')}`:''}
+      <div style="height:16px"></div>
+      ${c?`<button class="btn block" id="v_save" data-a="saveVoc" data-id="${c.id}" data-tid="${c.topicId}" data-pick="">Speichern</button><div style="height:8px"></div><div class="row"><button class="btn ghost grow sm" data-a="dupCard" data-id="${c.id}">Duplizieren</button><button class="btn danger grow sm" data-a="delCard" data-id="${c.id}">Löschen</button></div>`
+        :`<button class="btn block" id="v_save" data-a="saveVoc" data-tid="${d.tid}" data-more="1" data-pick="${d.pick||''}">Speichern &amp; nächste Vokabel</button><div style="height:8px"></div><button class="btn ghost block" data-a="saveVoc" data-tid="${d.tid}" data-pick="${d.pick||''}">Speichern &amp; fertig</button>`}`); },
+  setDirStatus(d, el){ el.parentNode.dataset.v = d.k; el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
+  saveVoc(d){ const front = $('#v_de').value.trim(), back = $('#v_en').value.trim(); if (!front||!back) return toast('Bitte Deutsch und Englisch ausfüllen');
+    const sel = $('#f_topic')?.value, tid = topic(sel) ? sel : d.tid; if (!topic(tid)) return toast('Bitte ein Thema auswählen'); let c = d.id && card(d.id);
+    if (!c){ if (cardsOfTopic(tid).some(x=>x.vocab && sameVoc(x,{front,back}))) return toast('Diese Vokabel gibt es hier schon');
+      c = {id:uid(), topicId:tid, vocab:true, dirs:{}, status:'new', img:'', imgSide:'back', created:Date.now()}; S.cards.push(c); S.lastTopic = tid; }
+    Object.assign(c, {topicId:tid, front, back, hint:$('#f_hint').value.trim(), star:$('#f_star').classList.contains('on')});
+    document.querySelectorAll('#panel [data-dir]').forEach(el=>{ const p = prog(c, el.dataset.dir), v = el.dataset.v; if (p.status!==v) Object.assign(p, {status:v, due:dayStr(), lv:v==='know'?1:0}); });
+    syncVoc(c); save();
+    if (d.more){ A.editVoc({tid, pick:d.pick}); render(); $('#v_de').focus(); } else { closeSheet(); render(); }
+    toast(d.id ? 'Gespeichert 🌿' : `Gespeichert in „${topic(tid).name}“ 🌿`); noteBadges(); },
+  /* Vokabeln aus einem Foto: Die Claude-App schreibt das Blatt ab, hier wird die Antwort eingefügt */
+  importVoc(d){ const t = topic(d.tid); if (!t) return; vimp = {cards:[], tid:t.id, text:d.text||''};
+    sheet(`${sheetHead('📸 Vokabeln aus einem Foto')}
+      <p class="small"><b>1.</b> Tippe auf „Anweisung kopieren“.<br><b>2.</b> Öffne die Claude-App, füge die Anweisung ein und hänge Fotos vom Vokabelblatt an.<br><b>3.</b> Kopiere Claudes Antwort, komm zurück und füge sie unten ein.</p>
+      <button class="btn ghost block" data-a="copyVocPrompt">Anweisung kopieren</button>
+      <pre class="prompt" id="vprompt" style="margin-top:10px;max-height:110px">${esc(VOC_PROMPT)}</pre>
+      <label>Claudes Antwort</label><textarea id="vimp" rows="6" placeholder="der Hund = dog&#10;laufen, rennen = to run">${esc(vimp.text)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="pasteVoc">📋 Einfügen</button><span class="small muted grow" id="vimpInfo"></span></div>
+      <div style="height:12px"></div><button class="btn block" id="vimpBtn" data-a="reviewVoc" disabled>Weiter: Vokabeln prüfen</button>`); A.vocPreview(); },
+  vocPreview(){ const vs = parseVocab($('#vimp').value); $('#vimpInfo').textContent = vs.length ? `${plural(vs.length,'Vokabel','Vokabeln')} erkannt` : 'Noch keine Vokabel erkannt.'; $('#vimpBtn').disabled = !vs.length; },
+  async pasteVoc(){ try{ $('#vimp').value = await navigator.clipboard.readText(); A.vocPreview(); }catch(e){ toast('Bitte lange ins Feld tippen und „Einfügen“ wählen'); } },
+  copyVocPrompt(){ const done = () => toast('Anweisung kopiert ✓'), fallback = () => { const r = document.createRange(), s = getSelection(); r.selectNodeContents($('#vprompt')); s.removeAllRanges(); s.addRange(r); try{ document.execCommand('copy'); done(); }catch(e){ toast('Text ist markiert, bitte kopieren'); } };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(VOC_PROMPT).then(done, fallback); else fallback(); },
+  reviewVoc(){ vimp.text = $('#vimp').value; vimp.cards = parseVocab(vimp.text); A.showVocReview(); },
+  showVocReview(){ const t = topic(vimp.tid);
+    sheet(`${sheetHead('Vokabeln prüfen')}<p class="small muted">Lies kurz drüber. Links oder oben steht Deutsch, daneben oder darunter Englisch. Du kannst alles ändern oder mit ✕ entfernen.</p>
+      <p class="small">📂 Alle Vokabeln kommen nach <b>${esc(subj(t.subjectId)?.name||'')} › ${esc(t.name)}</b>.</p>
+      <button class="btn ghost sm" style="margin-bottom:12px" data-a="swapVoc">⇄ Deutsch und Englisch tauschen</button>
+      ${vimp.cards.map((c,i)=>`<div class="vrow"><span class="grow"><input type="text" class="vd_de" lang="de" aria-label="Deutsch" value="${esc(c.front)}"><input type="text" class="vd_en" lang="en" aria-label="Englisch" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(c.back)}"></span><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="rmVocDraft" data-i="${i}" title="Vokabel entfernen">✕</button></div>`).join('')}
+      <button class="btn block" data-a="saveVocDraft">${plural(vimp.cards.length,'Vokabel','Vokabeln')} anlegen</button><div style="height:8px"></div><button class="btn ghost block" data-a="backToVoc">Zurück</button>`); },
+  syncVocDraft(){ const a = document.querySelectorAll('.vd_de'), b = document.querySelectorAll('.vd_en'); vimp.cards.forEach((c,i)=>{ if (a[i]){ c.front = a[i].value.trim(); c.back = b[i].value.trim(); } }); },
+  swapVoc(){ A.syncVocDraft(); vimp.cards = vimp.cards.map(c=>({front:c.back, back:c.front})); A.showVocReview(); },
+  rmVocDraft(d){ A.syncVocDraft(); vimp.cards.splice(Number(d.i),1); if (vimp.cards.length) A.showVocReview(); else A.backToVoc(); },
+  backToVoc(){ A.syncVocDraft(); A.importVoc({tid:vimp.tid, text: vimp.cards.length ? vimp.cards.map(c=>c.front+' = '+c.back).join('\n') : vimp.text}); },
+  saveVocDraft(){ A.syncVocDraft(); const cs = vimp.cards.filter(c=>c.front && c.back); if (!cs.length) return toast('Keine Vokabel ausgefüllt'); let n = 0;
+    for (const x of cs){ if (cardsOfTopic(vimp.tid).some(y=>y.vocab && sameVoc(y,x))) continue; n++;
+      S.cards.push({id:uid(), topicId:vimp.tid, vocab:true, dirs:{}, front:x.front, back:x.back, status:'new', img:'', imgSide:'back', created:Date.now()}); }
+    S.stats.imported = st('imported')+n; S.lastTopic = vimp.tid; save(); closeSheet(); go('topic', {id:vimp.tid}); const dup = cs.length-n;
+    toast(plural(n,'Vokabel','Vokabeln')+' angelegt 🌿'+(dup ? `, ${dup} gab es schon` : '')); noteBadges(); },
   delCard(d){ ask('Karte wirklich löschen? Sie bleibt 30 Tage im Papierkorb.', 'Karte löschen', () => { const c = card(d.id); if (c) toTrash('card', c.front, {cards:[c]}); S.cards = S.cards.filter(c=>c.id!==d.id); save(); render(); toast('In den Papierkorb gelegt'); }); },
-  dupCard(d){ const c = card(d.id); if(!c) return; const n = {...c, id:uid(), status:'new', lv:0, miss:0, star:false, created:Date.now()}; delete n.due; delete n.last;
+  dupCard(d){ const c = card(d.id); if(!c) return; const n = {...c, id:uid(), status:'new', lv:0, miss:0, star:false, created:Date.now()}; delete n.due; delete n.last; if (n.vocab) n.dirs = {};
     S.cards.splice(S.cards.indexOf(c)+1, 0, n); save(); closeSheet(); render(); toast('Karte dupliziert'); noteBadges(); },
   /* Mehrere Karten auf einmal auswählen */
   pickMode(){ pickIds = new Set(); render(); },
@@ -1554,8 +1700,8 @@ const A = {
   snoozeBackup(){ S.backupSnooze = addDays(3); save(); render(); toast('Ich erinnere dich in ein paar Tagen wieder'); },
   setWork(d){ S.settings.work = Number(d.m)||25; save(); render(); },
   setBreak(d){ S.settings.brk = Number(d.m)||5; save(); render(); },
-  studyMiss(){ startSession(S.cards.filter(c=>(c.miss||0)>=2).sort((a,b)=>b.miss-a.miss).slice(0,10)); },
-  showHint(){ if ($('#typed')) sess.typed = $('#typed').value; if ($('#clozeIn') && sess.cl) sess.cl.ans = $('#clozeIn').value; sess.hint = true; render(); },
+  studyMiss(){ startSession(S.cards.filter(c=>(c.miss||0)>=2).sort((a,b)=>b.miss-a.miss).slice(0,10).map(c=>c.vocab ? c.id+'|'+((prog(c,'de').miss||0)>=(prog(c,'en').miss||0)?'de':'en') : c.id)); },
+  showHint(){ if ($('#vocIn')) sess.vdraft = $('#vocIn').value; if ($('#typed')) sess.typed = $('#typed').value; if ($('#clozeIn') && sess.cl) sess.cl.ans = $('#clozeIn').value; sess.hint = true; render(); },
   /* Lückentext prüfen. Groß- und Kleinschreibung ist egal, ein kleiner Tippfehler bei langen Wörtern auch. */
   checkCloze(){ const cl = sess.cl; if (!cl || cl.done || sess.busy) return; const norm = x => x.toLowerCase().replace(/[^a-zäöüß]/g,'');
     cl.ans = ($('#clozeIn')?.value||'').trim(); const a = norm(cl.ans), w = norm(cl.word); cl.done = true; cl.ok = !!a && (a===w || (w.length>=6 && lev(a,w)<=1));
@@ -1617,11 +1763,11 @@ const A = {
   takeBreak(){ startBreak(); },
   endBreak(){ $('#break').classList.remove('on'); tm.phase = 'work'; tm.end = Date.now()+workMin()*60000; tick(); },
   /* Stern an der Karte, die gerade gelernt wird */
-  star(d, el){ const c = card(sess.queue[sess.i]); if(!c) return; c.star = !c.star; save(); el.textContent = c.star ? '⭐' : '☆'; toast(c.star ? 'Mit Stern markiert ⭐' : 'Stern entfernt'); },
+  star(d, el){ const c = keyCard(sess.queue[sess.i]); if(!c) return; c.star = !c.star; save(); el.textContent = c.star ? '⭐' : '☆'; toast(c.star ? 'Mit Stern markiert ⭐' : 'Stern entfernt'); },
   /* Schreiben: eigene Antwort mit der Karte vergleichen */
   reveal(){ sess.typed = ($('#typed')?.value||'').trim(); sess.shown = true; sess.seen = true; if (sess.typed){ S.stats.typed++; save(); } render(); window.scrollTo(0,0); },
   /* Quiz: eine Antwort antippen */
-  pickOpt(d){ const c = card(sess.queue[sess.i]); if(!c || sess.pick || sess.busy) return; sess.pick = d.id;
+  pickOpt(d){ const c = keyCard(sess.queue[sess.i]); if(!c || sess.pick || sess.busy) return; sess.pick = d.id;
     if (d.id===c.id){ S.stats.quiz++; sess.react = {text:'Richtig! 🌟'}; render(); const i = sess.i;
       setTimeout(()=>{ if (route.name==='session' && sess.i===i && sess.pick===d.id) rate('know'); }, 750); }
     else { sess.react = {text:'Das war es leider nicht. Die richtige Antwort ist grün. 🤍', color:['#EBBFB3','#D49A8C']}; render(); } },
@@ -1677,20 +1823,37 @@ const A = {
   delSpecial(d){ S.specials = S.specials.filter(x=>x.id!==d.id); save(); A.editSpecials(); },
   toggleRequeue(){ S.settings.requeue = !S.settings.requeue; save(); render(); },
   setGoal(d){ S.study.goal = Number(d.g)||0; save(); render(); },
-  goStudy(){ S.study.sprint = false; if (S.cards.some(isDue)) S.study.filter = 'due'; save(); go('study'); },
+  goStudy(){ S.study.sprint = false; if (S.cards.some(isDue)){ S.study.filter = 'due'; if (!studyPool().length && S.cards.some(c=>c.vocab && isDue(c))) S.study.vdir = 'mix'; } save(); go('study'); },
   openStats(){ go('stats'); },
+  setDir(d){ S.study.vdir = d.k; save(); if ($('#vocGo')) A.vocSheet(); else render(); },
+  /* Vokabeln lernen: vor jeder Runde Richtung, Art und Karten wählen */
+  vocSheet(){ const cs = vocCtx.tid ? cardsOfTopic(vocCtx.tid) : cardsOfSubject(vocCtx.sid), mode = S.study.mode==='cloze' ? 'type' : S.study.mode||'flip', n = vocPool().length;
+    sheet(`${sheetHead('Vokabeln lernen')}<label style="margin-top:0">In welche Richtung?</label>${dirSeg()}
+      <label>Wie möchtest du lernen?</label><div class="seg">${[['flip','🃏 Umdrehen'],['type','✍️ Tippen'],['quiz','🧩 Quiz']].map(([k,l])=>`<button class="${mode===k?'on':''}" data-a="vocMode" data-k="${k}">${l}</button>`).join('')}</div>
+      <p class="muted small" style="margin-top:6px">${{flip:'Karte umdrehen und selbst einsortieren.', type:'Du tippst die Übersetzung ein und die App prüft sie. Kleine Tippfehler sind okay.', quiz: cs.filter(c=>c.vocab).length<3 ? 'Fürs Quiz brauchst du mindestens 3 Vokabeln. Bis dahin werden die Karten umgedreht.' : 'Du wählst aus mehreren Antworten die richtige aus.'}[mode]}</p>
+      <label>Welche Vokabeln?</label><div class="seg">${[['all','Alle'],['due','Fällig'],['hard','Schwere']].map(([k,l])=>`<button class="${(vocCtx.f||'all')===k?'on':''}" data-a="vocFilter" data-k="${k}">${l}</button>`).join('')}</div>
+      <div style="height:18px"></div><button class="btn block" id="vocGo" data-a="vocStart" ${n?'':'disabled'}>${n ? '✨ '+plural(n,'Karte','Karten')+' lernen' : 'Keine passenden Vokabeln'}</button>`); },
+  vocMode(d){ S.study.mode = d.k; save(); A.vocSheet(); },
+  vocFilter(d){ vocCtx.f = d.k; A.vocSheet(); },
+  vocStart(){ const ks = vocPool(); closeSheet(); startSession(ks, {mode: S.study.mode==='cloze' ? 'type' : S.study.mode}); },
+  /* Getippte Vokabel prüfen */
+  checkVoc(){ const k = sess.queue[sess.i], c = keyCard(k); if (!c || sess.vt || sess.busy) return; const ans = ($('#vocIn')?.value||'').trim(), ok = vocCheck(c, keyDir(k), ans), vt = sess.vt = {ans, ok};
+    if (ans) S.stats.typed++;
+    sess.react = ok===1 ? {text:'Richtig! 🌟'} : ok ? {text:'Fast genau so geschrieben, das zählt! 🌟'} : {text: ans ? 'Nicht ganz. Schau dir die richtige Antwort kurz an. 🤍' : 'Kein Problem, so heißt es richtig. 🤍', color:['#EBBFB3','#D49A8C']};
+    save(); render(); if (ok){ const i = sess.i; setTimeout(()=>{ if (route.name==='session' && sess.i===i && sess.vt===vt) rate('know'); }, ok===1 ? 900 : 2200); } },
+  vocRight(){ rate('know'); },
   startStudy(){ startSession(studyPool(), {sprint:S.study.sprint, goal:S.study.goal}); },
   /* Für einen Termin lernen: Fach auswählen, kurz vorher gleich den Sprint anbieten */
   studyExam(d){ const e = S.exams.find(x=>x.id===d.id); if(!e||!examCards(e).length) return toast('Zu diesem Termin gibt es noch keine Karten');
     S.study.touched = true; S.study.sel = examTopics(e); S.study.sprint = daysUntil(e.date)<=3; if(!S.study.sprint) S.study.filter='all'; save(); closeSheet(); go('study'); },
-  studySubject(d){ S.study.touched = true; S.study.sel = topicsOf(d.id).map(t=>t.id); save(); startSession(cardsOfSubject(d.id)); },
-  studyTopic(d){ S.study.touched = true; S.study.sel = [d.id]; save(); startSession(cardsOfTopic(d.id)); },
-  quickHard(){ startSession(S.cards.filter(c=>c.status==='repeat'||c.status==='no')); },
+  studySubject(d){ S.study.touched = true; S.study.sel = topicsOf(d.id).map(t=>t.id); save(); const cs = cardsOfSubject(d.id); if (cs.some(c=>c.vocab)){ vocCtx = {sid:d.id}; A.vocSheet(); } else startSession(cs); },
+  studyTopic(d){ S.study.touched = true; S.study.sel = [d.id]; save(); const cs = cardsOfTopic(d.id); if (cs.some(c=>c.vocab)){ vocCtx = {tid:d.id}; A.vocSheet(); } else startSession(cs); },
+  quickHard(){ startSession(hardKeys(S.cards)); },
   rate: d => { if(sess.seen) rate(d.s); },
   undo,
   quitStudy(){ if(sess.hist.length){ go('done'); } else go('study'); },
-  againHard(){ startSession(sess.all.map(card).filter(c=>c && (c.status==='repeat'||c.status==='no')), {sprint:sess.sprint}); },
-  againAll(){ startSession(sess.all.map(card).filter(Boolean), {sprint:sess.sprint}); },
+  againHard(){ startSession(sess.all.filter(k=>keyCard(k) && isHard(keyProg(k))), {sprint:sess.sprint, mode:sess.mode}); },
+  againAll(){ startSession(sess.all, {sprint:sess.sprint, mode:sess.mode}); },
 
   /* Termine */
   month(d){ const b = route.month ? parseDay(route.month) : parseDay(route.day||dayStr()); go('exams', {day:route.day, month: dayStr(new Date(b.getFullYear(), b.getMonth()+Number(d.d), 1))}); },
@@ -1785,6 +1948,12 @@ function mergeData(d){ let added = 0;
   if ((d.streak?.count||0) > S.streak.count && d.streak.last >= S.streak.last) S.streak = d.streak; save(); return added; }
 
 document.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.id==='clozeIn'){ e.preventDefault(); A.checkCloze(); } });
+/* Enter bei Vokabeln: im Formular weiter zum nächsten Feld, beim Lernen prüfen und dann weiter */
+document.addEventListener('keydown', e => { if (e.key!=='Enter' || e.isComposing) return; const id = e.target.id;
+  if (id==='v_de'){ e.preventDefault(); $('#v_en').focus(); }
+  else if (id==='v_en'){ e.preventDefault(); $('#v_save').click(); }
+  else if (id==='vocIn'){ e.preventDefault(); A.checkVoc(); }
+  else if (route.name==='session' && sess.vt && !sess.vt.ok && !e.target.closest?.('button') && !$('#sheet').classList.contains('on') && !$('#break').classList.contains('on')){ e.preventDefault(); rate('no'); } });
 /* Ein Klick irgendwo: wir schauen, welche Aktion (data-a) am Element steht */
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if(el && A[el.dataset.a]) A[el.dataset.a](el.dataset, el, e); });
 function cpSave(){ try{ localStorage.setItem('kartney-custom', JSON.stringify(CUSTOM)); }catch(e){} applyTheme(THEME); }
@@ -1792,12 +1961,18 @@ document.addEventListener('input', e => {
   if (e.target.id==='cp_a' || e.target.id==='cp_b'){ CUSTOM[e.target.id==='cp_a'?'a':'b'] = e.target.value; cpSave(); document.querySelectorAll('#panel .swatches button.on').forEach(b=>{ if (b.dataset.f===(e.target.id==='cp_a'?'a':'b')) b.classList.remove('on'); }); }
   if (e.target.id==='q'){ route.q = e.target.value; const tmp = document.createElement('div'); tmp.innerHTML = PAGES.subjects(); $('#list').innerHTML = tmp.querySelector('#list').innerHTML; }
   if (e.target.id==='imp') updateImportPreview();
+  if (e.target.id==='vimp') A.vocPreview();
+  /* Heißt ein neues Fach „Englisch“, wird das Vokabel-Häkchen von selbst gesetzt */
+  if (e.target.id==='f_name'){ const v = $('#f_voc'); if (v && v.dataset.new && !v.dataset.t && v.classList.contains('on')!==/^englisch/i.test(e.target.value.trim())) A.starField({}, v); }
   if (e.target.id==='goalIn'){ const g = Math.max(0, Math.min(999, parseInt(e.target.value)||0)); S.study.goal = g; save();
     document.querySelectorAll('.goal button').forEach(b=>b.classList.toggle('on', Number(b.dataset.g)===g)); const n = studyPool().length, k = g ? Math.min(g,n) : n;
     if (n) $('#startBtn').textContent = (S.study.sprint?'🔥 Sprint mit ':'✨ ')+plural(k,'Karte','Karten')+(S.study.sprint?' starten':' lernen'); }
   if (e.target.id==='f_colorIn'){ $('#f_color').dataset.v = e.target.value; $('#f_color').querySelectorAll('button').forEach(b=>b.classList.remove('on')); }
   if (e.target.id==='name'){ S.name = e.target.value.trim() || 'Sydney'; save(); } });
 document.addEventListener('change', e => {
+  /* Neues Ziel im Schnell-Formular: zwischen Vokabel- und Karten-Formular wechseln, Getipptes bleibt stehen */
+  if (e.target.id==='f_topic' && e.target.dataset.old){ const tid = e.target.value, was = isVocTopic(topic(e.target.dataset.old)), now = isVocTopic(topic(tid)); e.target.dataset.old = tid;
+    if (was!==now){ const a = ($('#v_de')||$('#f_front')).value, b = ($('#v_en')||$('#f_back')).value; A.editCard({tid, pick:1}); ($('#v_de')||$('#f_front')).value = a; ($('#v_en')||$('#f_back')).value = b; } }
   if (e.target.id==='imp_topic'){ $('#imp').dataset.tid = e.target.value; updateImportPreview(); }
   if (e.target.id==='f_img' && e.target.files[0]){ const img = new Image(); img.onload = () => { const k = Math.min(1, 1000/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
       cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); draftImg = cv.toDataURL('image/jpeg',.78); URL.revokeObjectURL(img.src);
