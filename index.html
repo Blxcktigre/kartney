@@ -894,8 +894,8 @@ const PAGES = {
     return `<div class="topbar"><button class="iconbtn" data-a="tab" data-k="subjects">‹</button><h1>${esc(s.emoji||'')} ${esc(s.name)}</h1>
         <button class="iconbtn" data-a="editSubject" data-id="${s.id}" title="Bearbeiten">✎</button></div>
       <div class="box">${progHtml(cardsOfSubject(s.id))}${ex?`<div class="legend"><span>📅 ${esc(ex.title)}: ${dayLabel(ex.date)}</span></div>`:''}</div>
-      <div class="row" style="margin-bottom:12px"><button class="btn grow" data-a="studySubject" data-id="${s.id}" ${n.total?'':'disabled'}>✨ Fach lernen</button>
-        <button class="btn ghost" data-a="editTopic" data-sid="${s.id}">＋ Thema</button></div>
+      <div style="margin-bottom:12px"><div class="row"><button class="btn grow" data-a="studySubject" data-id="${s.id}" ${n.total?'':'disabled'}>✨ Fach lernen</button>
+        <button class="btn ghost" data-a="editTopic" data-sid="${s.id}">＋ Thema</button></div>${starBtn(cardsOfSubject(s.id), `data-sid="${s.id}"`)}</div>
       ${n.total?`<button class="btn ghost block sm" style="margin-bottom:12px" data-a="openRead" data-sid="${s.id}">📖 Alle Karten durchlesen oder drucken</button>`:''}
       ${ts.length ? '<div class="grid2">'+ts.map(t=>{ const m = count(cardsOfTopic(t.id));
         return `<div class="box"><button class="tile" data-a="openTopic" data-id="${t.id}"><span class="grow"><b>${esc(t.name)}</b>
@@ -911,6 +911,7 @@ const PAGES = {
         <button class="iconbtn" data-a="editTopic" data-id="${t.id}" title="Bearbeiten">✎</button></div>
       <div class="box">${progHtml(cs)}</div>
       <button class="btn block" data-a="studyTopic" data-id="${t.id}" ${n.total?'':'disabled'}>✨ ${cs.some(c=>c.vocab)?'Vokabeln':'Thema'} lernen</button>
+      ${starBtn(cs, `data-tid="${t.id}"`)}
       <div class="row" style="margin:8px 0 14px"><button class="btn ghost grow" data-a="editCard" data-tid="${t.id}">＋ ${voc?'Vokabel':'Karte'}</button>
         ${voc ? `<button class="btn ghost grow" data-a="importVoc" data-tid="${t.id}">📸 Aus Foto</button>` : `<button class="btn ghost grow" data-a="importText" data-tid="${t.id}">📝 Aus Text</button>`}</div>
       ${cs.length && !pickIds ? `<div class="row" style="margin:-6px 0 14px"><button class="btn ghost grow sm" data-a="openRead" data-tid="${t.id}">📖 Durchlesen</button><button class="btn ghost grow sm" data-a="pickMode">☑️ Mehrere auswählen</button></div>` : ''}
@@ -1281,8 +1282,10 @@ function parseVocab(text){ const out = [];
     const v = {front:m[1].trim(), back:m[2].trim()}; if (/^deutsch$/i.test(v.front) || !vocBare(v.front) || !vocBare(v.back)) continue;
     if (!out.some(x=>sameVoc(x,v))) out.push(v); }
   return out; }
+/* Knopf in Fach und Thema: nur die Karten mit Stern lernen. Er erscheint, sobald es welche gibt. */
+const starBtn = (cs, attr) => { const n = cs.filter(c=>c.star).length; return n ? `<button class="btn ghost block" style="margin:8px 0 0" data-a="studyStar" ${attr}>⭐ Nur Karten mit Stern lernen (${n})</button>` : ''; };
 let vocCtx = {}, vimp = {cards:[], tid:'', text:''};
-function vocPool(){ const cs = vocCtx.tid ? cardsOfTopic(vocCtx.tid) : cardsOfSubject(vocCtx.sid), ok = {due:isDue, hard:isHard}[vocCtx.f]; return cs.map(c=>unitKey(c, ok)).filter(Boolean); }
+function vocPool(){ const cs = (vocCtx.tid ? cardsOfTopic(vocCtx.tid) : cardsOfSubject(vocCtx.sid)).filter(c=>vocCtx.f!=='star' || c.star), ok = {due:isDue, hard:isHard}[vocCtx.f]; return cs.map(c=>unitKey(c, ok)).filter(Boolean); }
 const topicOpts = (sel, full) => S.subjects.map(s=>`<optgroup label="${esc(s.name)}">${topicsOf(s.id).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${full?esc(s.name)+' · ':''}${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
 const vocSeg = k => `<div class="seg" style="margin-bottom:8px"><button class="${k==='voc'?'on':''}" data-a="vocKind" data-k="voc">Vokabel</button><button class="${k==='card'?'on':''}" data-a="vocKind" data-k="card">Normale Karte</button></div>`;
 
@@ -1831,7 +1834,7 @@ const A = {
     sheet(`${sheetHead('Vokabeln lernen')}<label style="margin-top:0">In welche Richtung?</label>${dirSeg()}
       <label>Wie möchtest du lernen?</label><div class="seg">${[['flip','🃏 Umdrehen'],['type','✍️ Tippen'],['quiz','🧩 Quiz']].map(([k,l])=>`<button class="${mode===k?'on':''}" data-a="vocMode" data-k="${k}">${l}</button>`).join('')}</div>
       <p class="muted small" style="margin-top:6px">${{flip:'Karte umdrehen und selbst einsortieren.', type:'Du tippst die Übersetzung ein und die App prüft sie. Kleine Tippfehler sind okay.', quiz: cs.filter(c=>c.vocab).length<3 ? 'Fürs Quiz brauchst du mindestens 3 Vokabeln. Bis dahin werden die Karten umgedreht.' : 'Du wählst aus mehreren Antworten die richtige aus.'}[mode]}</p>
-      <label>Welche Vokabeln?</label><div class="seg">${[['all','Alle'],['due','Fällig'],['hard','Schwere']].map(([k,l])=>`<button class="${(vocCtx.f||'all')===k?'on':''}" data-a="vocFilter" data-k="${k}">${l}</button>`).join('')}</div>
+      <label>Welche Vokabeln?</label><div class="seg">${[['all','Alle'],['due','Fällig'],['hard','Schwere'],['star','⭐ Stern']].map(([k,l])=>`<button class="${(vocCtx.f||'all')===k?'on':''}" data-a="vocFilter" data-k="${k}">${l}</button>`).join('')}</div>
       <div style="height:18px"></div><button class="btn block" id="vocGo" data-a="vocStart" ${n?'':'disabled'}>${n ? '✨ '+plural(n,'Karte','Karten')+' lernen' : 'Keine passenden Vokabeln'}</button>`); },
   vocMode(d){ S.study.mode = d.k; save(); A.vocSheet(); },
   vocFilter(d){ vocCtx.f = d.k; A.vocSheet(); },
@@ -1848,6 +1851,8 @@ const A = {
     S.study.touched = true; S.study.sel = examTopics(e); S.study.sprint = daysUntil(e.date)<=3; if(!S.study.sprint) S.study.filter='all'; save(); closeSheet(); go('study'); },
   studySubject(d){ S.study.touched = true; S.study.sel = topicsOf(d.id).map(t=>t.id); save(); const cs = cardsOfSubject(d.id); if (cs.some(c=>c.vocab)){ vocCtx = {sid:d.id}; A.vocSheet(); } else startSession(cs); },
   studyTopic(d){ S.study.touched = true; S.study.sel = [d.id]; save(); const cs = cardsOfTopic(d.id); if (cs.some(c=>c.vocab)){ vocCtx = {tid:d.id}; A.vocSheet(); } else startSession(cs); },
+  studyStar(d){ const cs = (d.tid ? cardsOfTopic(d.tid) : cardsOfSubject(d.sid)).filter(c=>c.star); S.study.touched = true; S.study.sel = d.tid ? [d.tid] : topicsOf(d.sid).map(t=>t.id); save();
+    if (cs.some(c=>c.vocab)){ vocCtx = {tid:d.tid, sid:d.sid, f:'star'}; A.vocSheet(); } else startSession(cs); },
   quickHard(){ startSession(hardKeys(S.cards)); },
   rate: d => { if(sess.seen) rate(d.s); },
   undo,
