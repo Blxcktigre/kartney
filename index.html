@@ -894,7 +894,8 @@ const PAGES = {
     return `<div class="topbar"><button class="iconbtn" data-a="tab" data-k="subjects">‹</button><h1>${esc(s.emoji||'')} ${esc(s.name)}</h1>
         <button class="iconbtn" data-a="editSubject" data-id="${s.id}" title="Bearbeiten">✎</button></div>
       <div class="box">${progHtml(cardsOfSubject(s.id))}${ex?`<div class="legend"><span>📅 ${esc(ex.title)}: ${dayLabel(ex.date)}</span></div>`:''}</div>
-      <div style="margin-bottom:12px"><div class="row"><button class="btn grow" data-a="studySubject" data-id="${s.id}" ${n.total?'':'disabled'}>✨ Fach lernen</button>
+      ${vocBox(s)}
+      <div style="margin-bottom:12px"><div class="row"><button class="btn grow" data-a="studySubject" data-id="${s.id}" ${n.total?'':'disabled'}>✨ ${cardsOfSubject(s.id).some(c=>c.vocab)?'Vokabeln':'Fach'} lernen</button>
         <button class="btn ghost" data-a="editTopic" data-sid="${s.id}">＋ Thema</button></div>${starBtn(cardsOfSubject(s.id), `data-sid="${s.id}"`)}</div>
       ${n.total?`<button class="btn ghost block sm" style="margin-bottom:12px" data-a="openRead" data-sid="${s.id}">📖 Alle Karten durchlesen oder drucken</button>`:''}
       ${ts.length ? '<div class="grid2">'+ts.map(t=>{ const m = count(cardsOfTopic(t.id));
@@ -910,6 +911,7 @@ const PAGES = {
     return `<div class="topbar"><button class="iconbtn" data-a="openSubject" data-id="${t.subjectId}">‹</button><h1>${esc(t.name)}</h1>
         <button class="iconbtn" data-a="editTopic" data-id="${t.id}" title="Bearbeiten">✎</button></div>
       <div class="box">${progHtml(cs)}</div>
+      ${vocBox(subj(t.subjectId), t)}
       <button class="btn block" data-a="studyTopic" data-id="${t.id}" ${n.total?'':'disabled'}>✨ ${cs.some(c=>c.vocab)?'Vokabeln':'Thema'} lernen</button>
       ${starBtn(cs, `data-tid="${t.id}"`)}
       <div class="row" style="margin:8px 0 14px"><button class="btn ghost grow" data-a="editCard" data-tid="${t.id}">＋ ${voc?'Vokabel':'Karte'}</button>
@@ -1148,7 +1150,8 @@ const PAGES = {
         <button class="check ${S.settings.planDays?'on':''}" data-a="togglePlanDays"><span class="cb">${S.settings.planDays?'✓':''}</span><span class="grow"><b>Lerntage planen</b><br><span class="muted small">Bei einem Termin auswählen, an welchen Tagen du dafür lernst. Die App verteilt die Karten darauf.</span></span></button>
         <label>Dein Name</label><input type="text" id="name" value="${esc(S.name)}" maxlength="30">
         <div style="height:12px"></div><button class="btn ghost block sm" data-a="tour" data-i="0">👋 Einführung nochmal ansehen</button>
-        <div style="height:8px"></div><button class="btn danger block sm" data-a="wipe">Alle Daten löschen</button></div>`;
+        <div style="height:8px"></div><button class="btn danger block sm" data-a="wipe">Alle Daten löschen</button>
+        <p class="muted small center" style="margin:12px 0 0">Kartney Version ${VERSION}</p></div>`;
   }
 };
 
@@ -1222,8 +1225,10 @@ function parseCards(text, ctx={}){
    Eine Vokabel ist eine Karte mit vocab:true. Vorne steht immer Deutsch (front), hinten Englisch (back).
    Der Lernstand wird für jede Richtung einzeln gemerkt: dirs.de = Deutsch → Englisch, dirs.en = Englisch → Deutsch.
    In einer Lernrunde steht hinter der Kartennummer die Richtung, zum Beispiel "abc123|de". */
+const VERSION = 25;   /* dieselbe Nummer wie in sw.js. Steht unter „Mehr“, damit man sieht, ob das Update angekommen ist. */
 const DIRS = {de:'Deutsch → Englisch', en:'Englisch → Deutsch'}, DIRS_S = {de:'DE → EN', en:'EN → DE'};
-const isVocSubj = s => !!s && (s.vocab ?? /^englisch/i.test(s.name||''));
+const isEngName = n => /englisch|english|vokabel/i.test(n||'');
+const isVocSubj = s => !!s && (s.vocab ?? isEngName(s.name));
 const isVocTopic = t => !!t && isVocSubj(subj(t.subjectId));
 const vdir = () => S.study.vdir || 'de';
 const isHard = p => p.status==='repeat' || p.status==='no';
@@ -1282,6 +1287,22 @@ function parseVocab(text){ const out = [];
     const v = {front:m[1].trim(), back:m[2].trim()}; if (/^deutsch$/i.test(v.front) || !vocBare(v.front) || !vocBare(v.back)) continue;
     if (!out.some(x=>sameVoc(x,v))) out.push(v); }
   return out; }
+/* ----- Normale Karten in Vokabeln umwandeln -----
+   Passend sind kurze Karten ohne Bild, in Themen, in denen es noch keine Vokabeln gibt. */
+const convBack = c => String(c.back||'').split('\n').map(l=>l.trim().replace(/^[-•*–]\s+/,'')).filter(Boolean).join(', ');
+function convCards(sid, tid){ return (tid ? [topic(tid)] : topicsOf(sid)).filter(Boolean).flatMap(t=>{ const cs = cardsOfTopic(t.id);
+  return cs.some(c=>c.vocab) ? [] : cs.filter(c=>!c.img && !c.draw && c.front.trim().length<=60 && convBack(c).length<=80 && !/\?\s*$/.test(c.front)); }); }
+/* Raten, welche Sprache vorne steht. Im Fenster kann man es umstellen. */
+function convGuess(cs){ const de = x => (/^(der|die|das|ein|eine)\s/i.test(x) ? 2 : 0) + (/[äöüß]/i.test(x) ? 1 : 0), en = x => /^(to|the|an?)\s/i.test(x) ? 2 : 0;
+  return cs.reduce((a,c)=>{ const f = c.front.trim(), b = convBack(c); return a + de(f) + en(b) - de(b) - en(f); }, 0) < 0 ? 'en' : 'de'; }
+let conv = {};
+/* Hinweis-Kasten im Englisch-Fach: zeigt, wo der Vokabelmodus ist, solange noch keine Vokabeln da sind */
+function vocBox(s, t){ if (!isVocSubj(s)) return !t && isEngName(s.name) ? `<button class="btn ghost block sm" style="margin-bottom:12px" data-a="vocOn" data-id="${s.id}">💬 Vokabelmodus einschalten</button>` : '';
+  const has = (t ? cardsOfTopic(t.id) : cardsOfSubject(s.id)).some(c=>c.vocab), n = convCards(s.id, t?.id).length, at = `data-sid="${s.id}" data-tid="${t?.id||''}"`;
+  if (has || t) return n ? `<button class="btn ghost block ${t?'':'sm'}" style="margin-bottom:12px" data-a="convVoc" ${at}>🔁 ${plural(n,'Karte','Karten')} in Vokabeln umwandeln</button>` : '';
+  return `<div class="box"><b>💬 Vokabelmodus</b><p class="small muted" style="margin:4px 0 12px">Hier lernst du Deutsch → Englisch, Englisch → Deutsch oder gemischt. ${n ? 'Deine vorhandenen Karten kannst du dafür in Vokabeln umwandeln.' : 'Leg dafür zuerst Vokabeln an.'}</p>
+    ${n ? `<button class="btn block" style="margin-bottom:8px" data-a="convVoc" ${at}>🔁 ${plural(n,'Karte','Karten')} umwandeln</button>` : ''}
+    <div class="row"><button class="btn ${n?'ghost':''} grow sm" data-a="vocFirst" data-sid="${s.id}">＋ Vokabel</button>${topicsOf(s.id).length<2 ? `<button class="btn ghost grow sm" data-a="vocFirst" data-sid="${s.id}" data-k="foto">📸 Aus Foto</button>` : ''}</div></div>`; }
 /* Knopf in Fach und Thema: nur die Karten mit Stern lernen. Er erscheint, sobald es welche gibt. */
 const starBtn = (cs, attr) => { const n = cs.filter(c=>c.star).length; return n ? `<button class="btn ghost block" style="margin:8px 0 0" data-a="studyStar" ${attr}>⭐ Nur Karten mit Stern lernen (${n})</button>` : ''; };
 let vocCtx = {}, vimp = {cards:[], tid:'', text:''};
@@ -1547,6 +1568,24 @@ const A = {
     S.exams.forEach(e=>{ if(e.subjectId===d.id) e.subjectId=''; }); save(); go('subjects'); toast('In den Papierkorb gelegt'); }); },
 
   addEnglish(){ const s = {id:uid(), name:'Englisch', emoji:'💬', color:'#B7C9E2', vocab:true}; S.subjects.push(s); save(); go('subject', {id:s.id}); noteBadges(); },
+  vocOn(d){ const s = subj(d.id); if (!s) return; s.vocab = true; save(); render(); toast('Vokabelmodus ist an 💬'); },
+  /* Erste Vokabel: Gibt es im Fach noch kein Thema, wird eines angelegt */
+  vocFirst(d){ let t = topicsOf(d.sid)[0]; if (!t){ t = {id:uid(), subjectId:d.sid, name:'Meine Vokabeln'}; S.topics.push(t); save(); render(); }
+    if (d.k==='foto') A.importVoc({tid:t.id}); else A.editVoc({tid:t.id, pick:1}); },
+  convVoc(d){ const cs = convCards(d.sid, d.tid); if (!cs.length) return; conv = {ids:cs.map(c=>c.id), side:convGuess(cs)}; A.convSheet(); },
+  convSide(d){ conv.side = d.k; A.convSheet(); },
+  convSheet(){ const cs = conv.ids.map(card).filter(Boolean), de = conv.side==='de';
+    sheet(`${sheetHead('In Vokabeln umwandeln')}
+      <label style="margin-top:0">Was steht bei diesen Karten vorne?</label><div class="seg">${[['de','Deutsch'],['en','Englisch']].map(([k,l])=>`<button class="${conv.side===k?'on':''}" data-a="convSide" data-k="${k}">${l}</button>`).join('')}</div>
+      <p class="small muted" style="margin-top:8px">Tippe eine Karte mit ✕ weg, wenn sie keine Vokabel ist. Sie bleibt dann eine normale Karte. Dein Lernstand bleibt erhalten.</p>
+      ${cs.map(c=>`<div class="row" style="margin-bottom:8px"><span class="grow"><span class="small muted">DE</span> <b>${esc(de?c.front:convBack(c))}</b><br><span class="small muted">EN</span> ${esc(de?convBack(c):c.front)}</span><button class="iconbtn" style="box-shadow:none;background:var(--bg2)" data-a="convSkip" data-id="${c.id}" title="Nicht umwandeln">✕</button></div>`).join('')}
+      <div style="height:12px"></div><button class="btn block" data-a="convDo" ${cs.length?'':'disabled'}>${plural(cs.length,'Karte','Karten')} umwandeln</button>`); },
+  convSkip(d){ conv.ids = conv.ids.filter(x=>x!==d.id); if (conv.ids.length) A.convSheet(); else closeSheet(); },
+  convDo(){ const cs = conv.ids.map(card).filter(c=>c && !c.vocab), de = conv.side==='de';
+    for (const c of cs){ const f = c.front.trim(), b = convBack(c), old = {status:c.status||'new', due:c.due, lv:c.lv, last:c.last, miss:c.miss||0};
+      /* Der bisherige Lernstand gilt für die Richtung, in der die Karte bisher gelernt wurde */
+      Object.assign(c, {vocab:true, front:de?f:b, back:de?b:f, dirs:{[conv.side]:old}}); syncVoc(c); }
+    save(); closeSheet(); render(); toast(plural(cs.length,'Vokabel','Vokabeln')+' bereit 🌿'); },
   vocField(d, el){ el.dataset.t = 1; A.starField(d, el); },
 
   /* Thema anlegen / bearbeiten */
@@ -1968,7 +2007,7 @@ document.addEventListener('input', e => {
   if (e.target.id==='imp') updateImportPreview();
   if (e.target.id==='vimp') A.vocPreview();
   /* Heißt ein neues Fach „Englisch“, wird das Vokabel-Häkchen von selbst gesetzt */
-  if (e.target.id==='f_name'){ const v = $('#f_voc'); if (v && v.dataset.new && !v.dataset.t && v.classList.contains('on')!==/^englisch/i.test(e.target.value.trim())) A.starField({}, v); }
+  if (e.target.id==='f_name'){ const v = $('#f_voc'); if (v && v.dataset.new && !v.dataset.t && v.classList.contains('on')!==isEngName(e.target.value)) A.starField({}, v); }
   if (e.target.id==='goalIn'){ const g = Math.max(0, Math.min(999, parseInt(e.target.value)||0)); S.study.goal = g; save();
     document.querySelectorAll('.goal button').forEach(b=>b.classList.toggle('on', Number(b.dataset.g)===g)); const n = studyPool().length, k = g ? Math.min(g,n) : n;
     if (n) $('#startBtn').textContent = (S.study.sprint?'🔥 Sprint mit ':'✨ ')+plural(k,'Karte','Karten')+(S.study.sprint?' starten':' lernen'); }
